@@ -1,4 +1,6 @@
 import {WriteStreamsMock} from "../../../src/write-streams.js";
+import {Executor} from "../../../src/executor.js";
+import type {Job} from "../../../src/job.js";
 import {handler} from "../../../src/handler.js";
 import {initSpawnSpy} from "../../mocks/utils.mock.js";
 import {WhenStatics} from "../../mocks/when-statics.js";
@@ -139,4 +141,43 @@ test.concurrent("trigger:include:local should support variable substitution", as
             f.startsWith("	[trigger] -> job $"),
     ).join("\n");
     expect(filteredStdout).toEqual(expected);
+});
+
+test.concurrent("propagate child pipeline failures for depend and mirror triggers", async () => {
+    const jobs: Job[] = [];
+    const writeStreams = new WriteStreamsMock();
+    await handler({
+        cwd,
+        file: ".gitlab-ci-status.yml",
+        stateDir: ".gitlab-ci-local-child-status",
+        concurrency: 1,
+    }, writeStreams, jobs);
+
+    expect(Object.fromEntries(jobs.map(job => [job.name, job.jobStatus]))).toEqual({
+        "child-depend": "failed",
+        "child-mirror": "failed",
+        "child-default": "success",
+        "child-allowed-failure": "success",
+        "child-success": "success",
+        "after-success": "pending",
+        "after-failure": "success",
+    });
+    expect(Executor.getFailed(jobs).map(job => job.name)).toEqual(["child-depend", "child-mirror"]);
+    expect(writeStreams.stdoutLines.join("\n")).toContain("Downstream pipeline failed: child");
+});
+
+test.concurrent.each([
+    {job: ["child-depend"]},
+    {stage: "test"},
+])("run the full child pipeline when selecting parent jobs with %j", async (selection) => {
+    const jobs: Job[] = [];
+    await handler({
+        cwd,
+        file: ".gitlab-ci-status.yml",
+        stateDir: selection.job ? ".gitlab-ci-local-child-status-job" : ".gitlab-ci-local-child-status-stage",
+        concurrency: 1,
+        ...selection,
+    }, new WriteStreamsMock(), jobs);
+
+    expect(Executor.getFailed(jobs).map(job => job.name)).toContain("child-depend");
 });

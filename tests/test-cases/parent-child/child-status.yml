@@ -1,0 +1,6 @@
+---
+child:
+  stage: build
+  script: exit "${CHILD_EXIT_CODE:-42}"
+  allow_failure:
+    exit_codes: 23

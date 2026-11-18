@@ -1,0 +1,36 @@
+---
+.bridge:
+  trigger:
+    include: child-status.yml
+
+child-depend:
+  extends: .bridge
+  trigger:
+    strategy: depend
+
+child-mirror:
+  extends: .bridge
+  trigger:
+    strategy: mirror
+
+child-default:
+  extends: .bridge
+
+child-allowed-failure:
+  extends: child-mirror
+  variables:
+    CHILD_EXIT_CODE: "23"
+
+child-success:
+  extends: child-mirror
+  variables:
+    CHILD_EXIT_CODE: "0"
+
+after-success:
+  needs: [child-depend]
+  script: echo passed
+
+after-failure:
+  needs: [child-depend]
+  when: on_failure
+  script: echo failed
