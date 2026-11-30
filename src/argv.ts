@@ -121,6 +121,8 @@ export class Argv {
         const config = dotenv.parse(fs.readFileSync(potentialDotenvFilepath));
         for (const [key, value] of Object.entries(config)) {
             const argKey = camelCase(key);
+            // Child pipelines reload dotenv, but STAGE only filters the parent pipeline.
+            if (argKey === "stage" && this.childPipelineDepth > 0) continue;
 
             // variable is additive — merge dotenv values with CLI values
             if (argKey === "variable") {
