@@ -3,6 +3,10 @@
   trigger:
     include: child-status.yml
 
+parent-build:
+  stage: build
+  script: echo parent build
+
 child-depend:
   extends: .bridge
   trigger:
