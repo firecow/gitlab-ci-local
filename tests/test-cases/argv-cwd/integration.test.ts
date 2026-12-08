@@ -5,7 +5,7 @@ import {WhenStatics} from "../../mocks/when-statics.js";
 import {Shell} from "../../../src/shell.js";
 import fs from "fs-extra";
 import chalk from "chalk-template";
-import assert, {AssertionError} from "assert";
+import {AssertionError} from "assert";
 
 const originalDir = process.cwd();
 const currentRelativeDir = "tests/test-cases/argv-cwd/dummy";
@@ -75,47 +75,38 @@ job:
         const {stdout: tmpDir} = await Shell.bash("mktemp -d");
         process.chdir(tmpDir);
 
-        try {
-            const writeStreams = new WriteStreamsMock();
-            await handler({
-                preview: true,
-            }, writeStreams);
-        } catch (e: any) {
-            assert(e instanceof AssertionError, "e is not instanceof AssertionError");
-            expect(e.message).toContain(chalk`${tmpDir}/.gitlab-ci.yml could not be found`);
-        }
+        const writeStreams = new WriteStreamsMock();
+        const e: any = await handler({
+            preview: true,
+        }, writeStreams).then(() => null, (error: unknown) => error);
+        expect(e).toBeInstanceOf(AssertionError);
+        expect(e.message).toContain(chalk`${tmpDir}/.gitlab-ci.yml could not be found`);
     });
 
     test("won't fallback if --file flag is set", async () => {
         process.chdir(currentRelativeDir);
         await Shell.bash("cd .. && git init");
 
-        try {
-            const writeStreams = new WriteStreamsMock();
-            await handler({
-                file: ".gitlab-ci.yml",
-                preview: true,
-            }, writeStreams);
-        } catch (e: any) {
-            assert(e instanceof AssertionError, "e is not instanceof AssertionError");
-            expect(e.message).toEqual(chalk`${originalDir}/${currentRelativeDir}/.gitlab-ci.yml could not be found`);
-        }
+        const writeStreams = new WriteStreamsMock();
+        const e: any = await handler({
+            file: ".gitlab-ci.yml",
+            preview: true,
+        }, writeStreams).then(() => null, (error: unknown) => error);
+        expect(e).toBeInstanceOf(AssertionError);
+        expect(e.message).toEqual(chalk`${originalDir}/${currentRelativeDir}/.gitlab-ci.yml could not be found`);
     });
 
     test("won't fallback if --cwd flag is set", async () => {
         process.chdir(currentRelativeDir);
         await Shell.bash("cd .. && git init");
 
-        try {
-            const writeStreams = new WriteStreamsMock();
-            await handler({
-                cwd: "",
-                preview: true,
-            }, writeStreams);
-        } catch (e: any) {
-            assert(e instanceof AssertionError, "e is not instanceof AssertionError");
-            expect(e.message).toEqual(chalk`${originalDir}/${currentRelativeDir}/.gitlab-ci.yml could not be found`);
-        }
+        const writeStreams = new WriteStreamsMock();
+        const e: any = await handler({
+            cwd: "",
+            preview: true,
+        }, writeStreams).then(() => null, (error: unknown) => error);
+        expect(e).toBeInstanceOf(AssertionError);
+        expect(e.message).toEqual(chalk`${originalDir}/${currentRelativeDir}/.gitlab-ci.yml could not be found`);
     });
 
 });

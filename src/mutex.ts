@@ -2,12 +2,12 @@ export class Mutex {
 
     private static readonly locks = new Set();
 
-    private static async waitForLock (key: string) {
+    private static waitForLock (key: string) {
         return new Promise<void>((resolve) => {
             const intervalKey = setInterval(() => {
                 if (!Mutex.locks.has(key)) {
                     clearInterval(intervalKey);
-                    return resolve();
+                    resolve();
                 }
             }, 10);
         });

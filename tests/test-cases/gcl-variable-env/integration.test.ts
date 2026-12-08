@@ -1,8 +1,5 @@
 import {stripGclVariableEnvVars, injectGclVariableEnvVars} from "../../../src/argv.js";
-import {execFile} from "child_process";
-import {promisify} from "util";
-
-const execFileAsync = promisify(execFile);
+import {execa} from "execa";
 
 describe("stripGclVariableEnvVars", () => {
     test("strips GCL_VARIABLE_* entries and returns them", () => {
@@ -93,7 +90,7 @@ describe("injectGclVariableEnvVars", () => {
 });
 
 test("GCL_VARIABLE_* env vars are injected into job output via CLI", async () => {
-    const {stdout} = await execFileAsync("bun", ["src/index.ts", "test-job", "--cwd", "tests/test-cases/gcl-variable-env"], {
+    const {stdout} = await execa("bun", ["src/index.ts", "test-job", "--cwd", "tests/test-cases/gcl-variable-env"], {
         env: {
             ...process.env,
             GCL_VARIABLE_MY_VAR: "hello",

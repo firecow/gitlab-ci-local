@@ -157,11 +157,11 @@ export class Argv {
 
     get cwd (): string {
         let cwd = this.map.get("cwd") ?? ".";
-        assert(typeof cwd != "object", "--cwd option cannot be an array");
-        assert(!path.isAbsolute(cwd), "Please use relative path for the --cwd option");
+        assert.ok(typeof cwd !== "object", "--cwd option cannot be an array");
+        assert.ok(!path.isAbsolute(cwd), "Please use relative path for the --cwd option");
         cwd = path.normalize(`${process.cwd()}/${cwd}`);
         cwd = cwd.replace(/\/$/, "");
-        assert(fs.pathExistsSync(cwd), `${cwd} is not a directory`);
+        assert.ok(fs.pathExistsSync(cwd), `${cwd} is not a directory`);
         return cwd;
     }
 
@@ -231,9 +231,9 @@ export class Argv {
         for (const pair of this.getStringArray("variable")) {
             const eqIndex = pair.indexOf("=");
             if (eqIndex < 1) continue;
-            const key = pair.substring(0, eqIndex);
+            const key = pair.slice(0, eqIndex);
             if (/^\w+$/.test(key)) {
-                variables[key] = pair.substring(eqIndex + 1);
+                variables[key] = pair.slice(eqIndex + 1);
             }
         }
         return variables;
@@ -243,7 +243,7 @@ export class Argv {
         const val = this.map.get("input");
         const _global: {[key: string]: any} = {};
         const _components: {[key: string]: {[key: string]: any}} = {};
-        const pairs = typeof val == "string" ? val.split(" ") : val;
+        const pairs = typeof val === "string" ? val.split(" ") : val;
         const dangerousKeys = new Set(["__proto__", "constructor", "prototype"]);
         (pairs ?? []).forEach((inputPair: string) => {
             // Support component-specific syntax: component:key=value or key=value
@@ -408,7 +408,7 @@ export class Argv {
     get concurrency (): number | null {
         const concurrency = Number(this.map.get("concurrency") ?? 0);
         if (concurrency === 0) return null;
-        assert(Number.isInteger(concurrency) && concurrency > 0, "--concurrency must be a positive integer");
+        assert.ok(Number.isInteger(concurrency) && concurrency > 0, "--concurrency must be a positive integer");
         return concurrency;
     }
 

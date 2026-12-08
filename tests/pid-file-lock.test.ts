@@ -1,6 +1,7 @@
 import fs from "fs-extra";
 import os from "node:os";
 import path from "node:path";
+import {setTimeout} from "node:timers/promises";
 import {withFileLock} from "../src/pid-file-lock.js";
 
 let lockPath: string;
@@ -18,7 +19,7 @@ describe("withFileLock", () => {
         const events: string[] = [];
         const hold = (name: string) => withFileLock(lockPath, async () => {
             events.push(`${name}-enter`);
-            await new Promise(resolve => setTimeout(resolve, 100));
+            await setTimeout(100);
             events.push(`${name}-exit`);
         });
 
@@ -32,10 +33,12 @@ describe("withFileLock", () => {
 
     test("uses the given timeout instead of the default", async () => {
         let held: () => void;
-        const holding = new Promise<void>(resolve => (held = resolve));
+        const holding = new Promise<void>(resolve => {
+            held = resolve;
+        });
         const holder = withFileLock(lockPath, async () => {
             held();
-            await new Promise(resolve => setTimeout(resolve, 1500));
+            await setTimeout(1500);
         });
         await holding;
 

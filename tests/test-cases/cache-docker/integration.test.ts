@@ -13,7 +13,7 @@ beforeAll(() => {
 const name = basename(dirname(import.meta.url));
 const cwd = `tests/test-cases/${name}`;
 
-describe(name, () => {
+describe("cache-docker", () => {
     const writeStreams = new WriteStreamsMock();
     beforeAll(async () => {
         await fs.rm(`${cwd}/.gitlab-ci-local/cache/`, {recursive: true, force: true}); // to ensure that the cache from previous runs gets deleted
