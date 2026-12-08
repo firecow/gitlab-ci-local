@@ -154,8 +154,6 @@ export function evaluateRuleIf (ruleIf: string | undefined, envs: {[key: string]
         (globalThis as any).RE2JS = RE2JS;
         (globalThis as any).matchRE2JS = matchRE2JS;
         res = (0, eval)(evalStr); // indirect eval
-        delete (globalThis as any).RE2JS;
-        delete (globalThis as any).matchRE2JS;
     } catch {
         const assertMsg = [
             "Error attempting to evaluate the following rules:",
@@ -167,6 +165,9 @@ export function evaluateRuleIf (ruleIf: string | undefined, envs: {[key: string]
             "```",
         ];
         assert.ok(false, assertMsg.join("\n"));
+    } finally {
+        delete (globalThis as any).RE2JS;
+        delete (globalThis as any).matchRE2JS;
     }
     return Boolean(res);
 }
