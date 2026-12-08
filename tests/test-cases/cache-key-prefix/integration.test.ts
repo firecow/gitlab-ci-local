@@ -12,7 +12,7 @@ beforeAll(() => {
 const name = basename(dirname(import.meta.url));
 const cwd = `tests/test-cases/${name}`;
 
-describe(name, () => {
+describe("cache-key-prefix", () => {
     it("should produce prepand a string to the cache keys", async () => {
         const writeStreams = new WriteStreamsMock();
         await handler({
@@ -33,7 +33,7 @@ describe(name, () => {
     });
 });
 
-describe(name, () => {
+describe("cache-key-prefix", () => {
     const writeStreams = new WriteStreamsMock();
 
     beforeAll(async () => {
