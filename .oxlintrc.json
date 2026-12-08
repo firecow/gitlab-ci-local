@@ -174,7 +174,8 @@
             }
         ],
         "typescript/no-unnecessary-type-conversion": "off",
-        "unicorn/prefer-number-coercion": "off"
+        "unicorn/prefer-number-coercion": "off",
+        "promise/always-return": "off"
     },
     "overrides": [
         {

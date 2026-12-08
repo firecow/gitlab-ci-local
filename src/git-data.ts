@@ -45,18 +45,20 @@ export class GitData {
     }
 
     private async initCommitData (cwd: string, writeStreams: WriteStreams): Promise<void> {
-        const initRefName = async () => {
-            const {stdout} = await Shell.spawn(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd);
-            this.commit.REF_NAME = stdout.trimEnd();
-        };
+        const promises = [];
 
-        const initSha = async () => {
-            const {stdout} = await Shell.spawn(["git", "rev-parse", "HEAD"], cwd);
+        const refNamePromise = Shell.spawn(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd);
+        promises.push(refNamePromise.then(({stdout}) => {
+            this.commit.REF_NAME = stdout.trimEnd();
+        }));
+
+        const shaPromise = Shell.spawn(["git", "rev-parse", "HEAD"], cwd);
+        promises.push(shaPromise.then(({stdout}) => {
             this.commit.SHA = stdout.trimEnd();
-        };
+        }));
 
         try {
-            await Promise.all([initRefName(), initSha()]);
+            await Promise.all(promises);
         } catch (e: any) {
             if (e instanceof AssertionError) {
                 writeStreams.stderr(chalk`{yellow ${e.message}}\n`);
@@ -154,28 +156,22 @@ export class GitData {
     async initUserData (cwd: string, writeStreams: WriteStreams): Promise<void> {
         const promises = [];
 
-        const gitUsernamePromise = (async () => {
-            try {
-                const {stdout} = await Shell.spawn(["git", "config", "user.name"], cwd);
-                this.user.GITLAB_USER_NAME = stdout.trimEnd();
-            } catch (e: any) {
-                writeStreams.stderr(chalk`{yellow Using fallback git user.name}\n`);
-                writeStreams.stderr(chalk`{yellow   ${e.message}\n}`);
-            }
-        })();
+        const gitUsernamePromise = Shell.spawn(["git", "config", "user.name"], cwd).then(({stdout}) => {
+            this.user.GITLAB_USER_NAME = stdout.trimEnd();
+        }).catch((e) => {
+            writeStreams.stderr(chalk`{yellow Using fallback git user.name}\n`);
+            writeStreams.stderr(chalk`{yellow   ${e.message}\n}`);
+        });
         promises.push(gitUsernamePromise);
 
-        const gitEmailPromise = (async () => {
-            try {
-                const {stdout} = await Shell.spawn(["git", "config", "user.email"], cwd);
-                const email = stdout.trimEnd();
-                this.user.GITLAB_USER_EMAIL = email;
-                this.user.GITLAB_USER_LOGIN = email.replace(/@.*/, "");
-            } catch (e: any) {
-                writeStreams.stderr(chalk`{yellow Using fallback git user.email}\n`);
-                writeStreams.stderr(chalk`{yellow   ${e.message}\n}`);
-            }
-        })();
+        const gitEmailPromise = Shell.spawn(["git", "config", "user.email"], cwd).then(({stdout}) => {
+            const email = stdout.trimEnd();
+            this.user.GITLAB_USER_EMAIL = email;
+            this.user.GITLAB_USER_LOGIN = email.replace(/@.*/, "");
+        }).catch((e) => {
+            writeStreams.stderr(chalk`{yellow Using fallback git user.email}\n`);
+            writeStreams.stderr(chalk`{yellow   ${e.message}\n}`);
+        });
         promises.push(gitEmailPromise);
 
         const osUidPromise = (async () => {
