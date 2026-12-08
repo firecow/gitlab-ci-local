@@ -11,7 +11,7 @@ beforeAll(() => {
     };
     const spyGitBranchName = {
         cmdArgs: ["git", "rev-parse", "--abbrev-ref", "HEAD"],
-        returnValue: {stdout: "feature/foo--bar_"},
+        returnValue: {stdout: "feature/foo--bar🚀baz_"},
     };
     initSpawnSpy([...WhenStatics.all, spyGitRemote, spyGitBranchName]);
 });
@@ -27,7 +27,7 @@ test("predefined-variables-slug <build - linux>", async () => {
     }, writeStreams);
 
     const expected = [
-        chalk`{blueBright build - linux} {greenBright >} CI_COMMIT_REF_SLUG=feature-foo--bar`,
+        chalk`{blueBright build - linux} {greenBright >} CI_COMMIT_REF_SLUG=feature-foo--bar-baz`,
         chalk`{blueBright build - linux} {greenBright >} CI_JOB_NAME_SLUG=build---linux`,
         chalk`{blueBright build - linux} {greenBright >} CI_PROJECT_PATH_SLUG=gcl-my-project-js`,
     ];
