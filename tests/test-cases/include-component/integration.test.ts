@@ -13,17 +13,13 @@ test.concurrent("include-component no component template file (protocol: https)"
     initSpawnSpy([WhenStatics.mockGitRemoteHttp]);
 
     const writeStreams = new WriteStreamsMock();
-    try {
-        await handler({
-            cwd: "tests/test-cases/include-component/no-component-template-file",
-            preview: true,
-            stateDir: ".gitlab-ci-local-include-component-no-component-template-file-proto",
-        }, writeStreams);
-        expect(true).toBe(false);
-    } catch (e: any) {
-        assert(e instanceof AssertionError, `Unexpected error thrown:\n ${e}`);
-        expect(e.message).toBe("This GitLab CI configuration is invalid: component: `gitlab.com/components/go/potato@0.3.1`. One of the files [templates/potato.yml,templates/potato/template.yml] must exist in `gitlab.com/components/go`");
-    }
+    const e: any = await handler({
+        cwd: "tests/test-cases/include-component/no-component-template-file",
+        preview: true,
+        stateDir: ".gitlab-ci-local-include-component-no-component-template-file-proto",
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    assert.ok(e instanceof AssertionError, `Unexpected error thrown:\n ${e}`);
+    expect(e.message).toBe("This GitLab CI configuration is invalid: component: `gitlab.com/components/go/potato@0.3.1`. One of the files [templates/potato.yml,templates/potato/template.yml] must exist in `gitlab.com/components/go`");
 });
 
 test.concurrent("include-component component (protocol: https)", async () => {
@@ -165,11 +161,11 @@ test.concurrent("include-component component (protocol: https) (~latest semver)"
     initSpawnSpy([WhenStatics.mockGitRemoteHttp]);
 
     const writeStreams = new WriteStreamsMock();
-    await handler({
+    await expect(handler({
         cwd: "tests/test-cases/include-component/component-latest-semver",
         preview: true,
         stateDir: ".gitlab-ci-local-include-component-component-protocol-https-latest-",
-    }, writeStreams);
+    }, writeStreams)).resolves.toBeUndefined();
 
     // Should not throw error
     // NOTE: potentially this test might be flaky as we're pulling the latest gitlab component

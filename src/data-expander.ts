@@ -14,7 +14,7 @@ const extendsMerge = (target: any, source: any): any => {
 
 const extendsMaxDepth = 11;
 const extendsRecurse = (gitlabData: any, jobName: string, jobData: any, parents: any[], depth: number) => {
-    assert(depth < extendsMaxDepth, chalk`{blueBright ${jobName}}: circular dependency detected in \`extends\``);
+    assert.ok(depth < extendsMaxDepth, chalk`{blueBright ${jobName}}: circular dependency detected in \`extends\``);
     depth++;
 
     jobData.extends = typeof jobData.extends === "string" ? [jobData.extends] : jobData.extends;
@@ -22,7 +22,7 @@ const extendsRecurse = (gitlabData: any, jobName: string, jobData: any, parents:
 
     for (const parentName of jobData.extends) {
         const parentData = gitlabData[parentName];
-        assert(parentData != null, chalk`{blueBright ${parentName}} is unspecified, used by {blueBright ${jobName}} extends`);
+        assert.ok(parentData != null, chalk`{blueBright ${parentName}} is unspecified, used by {blueBright ${jobName}} extends`);
         extendsRecurse(gitlabData, parentName, parentData, parents, depth);
         parents.push(parentData);
     }
@@ -45,7 +45,7 @@ export function jobExtends (gitlabData: any) {
 }
 
 export function reference (gitlabData: any, recurseData: any) {
-    for (const [key, value] of Object.entries<any>(recurseData || {})) {
+    for (const [key, value] of Object.entries<any>(recurseData ?? {})) {
         if (value?.referenceData) {
             if (Object.keys(value).length > 1) {
                 recurseData[key] = {...getSubDataByReference(gitlabData, value.referenceData), ...recurseData[key]};
@@ -66,7 +66,7 @@ export function reference (gitlabData: any, recurseData: any) {
 const getSubDataByReference = (gitlabData: any, referenceData: string[]) => {
     let gitlabSubData = gitlabData;
     referenceData.forEach((referencePointer) => {
-        assert(gitlabSubData[referencePointer] != null, `!reference [${referenceData.join(", ")}] is undefined`);
+        assert.ok(gitlabSubData[referencePointer] != null, `!reference [${referenceData.join(", ")}] is undefined`);
         gitlabSubData = gitlabSubData[referencePointer];
     });
     return gitlabSubData;
@@ -136,7 +136,7 @@ export function needsComplex (data: any) {
 export function needsEach (jobName: string, gitlabData: any) {
     const jobData = gitlabData[jobName];
     if (!jobData.needs) return;
-    assert(Array.isArray(jobData.needs), chalk`{blueBright ${jobName}} {yellow needs:} must be an array`);
+    assert.ok(Array.isArray(jobData.needs), chalk`{blueBright ${jobName}} {yellow needs:} must be an array`);
 
     // GitLab silently drops empty entries, e.g. from an anchor holding an empty list item
     jobData.needs = jobData.needs.filter((n: any) => n != null).map(needsComplex);
@@ -158,7 +158,7 @@ export function cacheEach (jobName: string, gitlabData: any) {
     jobData.cache = Array.isArray(cache) ? cache : [cache];
     for (const [i, c] of Object.entries<any>(jobData.cache)) {
         if (Array.isArray(c.key?.files)) {
-            assert(c.key.files.length === 1 || c.key.files.length === 2, `cache:key:files should be an array of one or two file paths. Got ${c.key.files.length}`);
+            assert.ok(c.key.files.length === 1 || c.key.files.length === 2, `cache:key:files should be an array of one or two file paths. Got ${c.key.files.length}`);
         }
         jobData.cache[i] = cacheComplex(c);
     }
@@ -240,7 +240,7 @@ export function flattenLists (gitlabData: any) {
         for (const [key, value] of Object.entries(node)) {
             const keyPath = nodePath ? `${nodePath}.${key}` : key;
             if (Array.isArray(value)) {
-                assert(!value.flat(9).some(Array.isArray), chalk`This Gitlab CI configuration is invalid: {blueBright ${keyPath}} config should be string or a nested array of strings up to 10 level deep`);
+                assert.ok(!value.flat(9).some(Array.isArray), chalk`This Gitlab CI configuration is invalid: {blueBright ${keyPath}} config should be string or a nested array of strings up to 10 level deep`);
                 node[key] = value.flat(9);
             }
             flatten(node[key], keyPath);
@@ -257,7 +257,7 @@ export function normalizeVariables (variable: any) {
             return String(variable["value"]).replaceAll("$", () => "$$");
         }
         return String(variable["value"]);
-    } else {
-        return String(variable);
     }
+    return String(variable);
+
 }

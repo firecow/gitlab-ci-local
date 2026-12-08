@@ -85,7 +85,7 @@ export class ParserIncludes {
         const isStructured = isStructuredInputsFile(fileInputs);
         const globalInputs = {...getGlobalFileInputs(fileInputs), ...cliGlobalInputs};
         this.count++;
-        assert(
+        assert.ok(
             this.count <= opts.maximumIncludes + 1, // 1st init call is not counted
             chalk`This GitLab CI configuration is invalid: Maximum of {blueBright ${opts.maximumIncludes}} nested includes are allowed!. This limit can be increased with the --maximum-includes cli flags.`,
         );
@@ -109,7 +109,7 @@ export class ParserIncludes {
             }
             if (value["file"]) {
                 for (const fileValue of Array.isArray(value["file"]) ? value["file"] : [value["file"]]) {
-                    promises.push(this.downloadIncludeProjectFile(opts, value["project"], value["ref"] || "HEAD", fileValue));
+                    promises.push(this.downloadIncludeProjectFile(opts, value["project"], value["ref"] ?? "HEAD", fileValue));
                 }
             } else if (value["template"]) {
                 const {project, ref, file, domain} = this.covertTemplateToProjectFile(value["template"]);
@@ -141,7 +141,7 @@ export class ParserIncludes {
             if (value["local"]) {
                 validateIncludeLocal(value["local"]);
                 const files = await resolveIncludeLocal(value["local"], cwd);
-                if (files.length == 0) {
+                if (files.length === 0) {
                     throw new AssertionError({message: `Local include file cannot be found ${value["local"]}`});
                 }
                 for (const localFile of files) {
@@ -152,9 +152,9 @@ export class ParserIncludes {
             } else if (value["project"]) {
                 for (const fileValue of Array.isArray(value["file"]) ? value["file"] : [value["file"]]) {
                     const mergedInputs = {...value.inputs, ...globalInputs};
-                    const includeDir = `${cwd}/${stateDir}/includes/${gitData.remote.host}/${value["project"]}/${value["ref"] || "HEAD"}`;
+                    const includeDir = `${cwd}/${stateDir}/includes/${gitData.remote.host}/${value["project"]}/${value["ref"] ?? "HEAD"}`;
                     const normalizedFile = fileValue.replace(/^\/+/, "");
-                    const matches = globbySync(normalizedFile, {cwd: includeDir, absolute: true}).sort((a, b) => Number(a > b) - Number(a < b));
+                    const matches = globbySync(normalizedFile, {cwd: includeDir, absolute: true}).toSorted((a, b) => Number(a > b) - Number(a < b));
                     const filePaths = matches.length > 0 ? matches : [`${includeDir}/${normalizedFile}`];
                     for (const filePath of filePaths) {
                         const fileDoc = await Parser.loadYaml(filePath, {inputs: mergedInputs, skipInputValidation: argv.skipInputValidation}, expandVariables, writeStreams);
@@ -165,7 +165,7 @@ export class ParserIncludes {
                 }
             } else if (value["component"]) {
                 const component = componentParseCache.get(index);
-                assert(component !== undefined, `Internal error, component parse cache missing entry [${index}]`);
+                assert.ok(component !== undefined, `Internal error, component parse cache missing entry [${index}]`);
                 // Gitlab allows two different file paths to include a component
                 const files = [`${component.componentPath}.yml`, `${component.componentPath}/template.yml`];
 
@@ -179,7 +179,7 @@ export class ParserIncludes {
                         file = searchPath;
                     }
                 }
-                assert(file !== null, `This GitLab CI configuration is invalid: component: \`${value["component"]}\`. One of the files [${files}] must exist in \`${component.domain}` +
+                assert.ok(file !== null, `This GitLab CI configuration is invalid: component: \`${value["component"]}\`. One of the files [${files.join(",")}] must exist in \`${component.domain}` +
                                     (component.port ? `:${component.port}` : "") + `/${component.projectPath}\``);
 
                 // Extract component name for component-specific inputs
@@ -218,7 +218,7 @@ export class ParserIncludes {
     }
 
     static expandInclude (i: any, variables: {[key: string]: string}): any[] {
-        let include = i || [];
+        let include = i ?? [];
         if (include && include.length == null) {
             include = [ i ];
         }
@@ -261,7 +261,7 @@ export class ParserIncludes {
 
     static getGitRemoteInfo (ctx: GitRemoteInfoContext, ...args: string[]): string {
         const cmdArgs = ["git", "ls-remote", ...args];
-        if (ctx.gitData.remote.schema == "git" || ctx.gitData.remote.schema == "ssh") {
+        if (ctx.gitData.remote.schema === "git" || ctx.gitData.remote.schema === "ssh") {
             cmdArgs.push(`git@${ctx.domain}:${ctx.projectPath}`);
         } else {
             cmdArgs.push(`${ctx.gitData.remote.schema}://${ctx.domain}:${ctx.port ?? 443}/${ctx.projectPath}.git`);
@@ -274,7 +274,7 @@ export class ParserIncludes {
     };
 
     static parseIncludeComponent (component: string, gitData: GitData): ParsedComponent {
-        assert(!component.includes("://"), `This GitLab CI configuration is invalid: component: \`${component}\` should not contain protocol`);
+        assert.ok(!component.includes("://"), `This GitLab CI configuration is invalid: component: \`${component}\` should not contain protocol`);
         const pattern = /(?<domain>[^/:\s]+)(:(?<port>\d+))?\/(?<projectPath>.+)\/(?<componentName>[^@]+)@(?<ref>.+)/; // https://regexr.com/7v7hm
         const gitRemoteMatch = pattern.exec(component);
         if (gitRemoteMatch?.groups == null) throw new Error(`This is a bug, please create a github issue if this is something you're expecting to work. input: ${component}`);
@@ -299,12 +299,12 @@ export class ParserIncludes {
                         this._cache.version = this.gitData.commit.SHA;
                     } else {
                         const semanticVersionRangesPattern = /^\d+(\.\d+)?$/;
-                        if (this.reference == "~latest" || semanticVersionRangesPattern.test(this.reference)) {
+                        if (this.reference === "~latest" || semanticVersionRangesPattern.test(this.reference)) {
                             // https://docs.gitlab.com/ci/components/#semantic-version-ranges
                             const stdout = ParserIncludes.getGitRemoteInfo(this, "--tags");
                             const tags = stdout.split("\n").map(line => line.split("\t")[1].split("/")[2]);
                             const version = resolveSemanticVersionRange(this.reference, tags);
-                            assert(version ?? tags.includes(this.reference), `This GitLab CI configuration is invalid: component: \`${this.name}\` - The reference (${this.reference}) is invalid`);
+                            assert.ok(version ?? tags.includes(this.reference), `This GitLab CI configuration is invalid: component: \`${this.name}\` - The reference (${this.reference}) is invalid`);
                             this._cache.version = version ?? null;
                         } else {
                             this._cache.version = null;
@@ -333,7 +333,7 @@ export class ParserIncludes {
                                 line.endsWith(`refs/tags/${this.effectiveRef}`) ||
                                 line.endsWith(`refs/heads/${this.effectiveRef}`),
                             );
-                        assert(match, `Could not resolve commit SHA for ${this.effectiveRef} in ${this.projectPath}`);
+                        assert.ok(match, `Could not resolve commit SHA for ${this.effectiveRef} in ${this.projectPath}`);
                         this._cache.sha = match.split("\t")[0];
                     }
                 }
@@ -359,7 +359,7 @@ export class ParserIncludes {
                 project: projectPath,
                 file: inner["local"].replace(/^\//, ""),
                 ref: ref,
-                inputs: inner.inputs || {},
+                inputs: inner.inputs ?? {},
             };
         });
         return updatedIncludes;
@@ -376,7 +376,7 @@ export class ParserIncludes {
             await fs.outputFile(target, await res.text());
             writeStreams.stderr(chalk`{grey downloaded ${url} in ${prettyHrtime(process.hrtime(time))}}\n`);
         } catch (e) {
-            throw new AssertionError({message: `Remote include could not be fetched ${url}\n${e}`});
+            throw new AssertionError({message: `Remote include could not be fetched ${url}\n${String(e)}`});
         }
     }
 
@@ -424,7 +424,7 @@ export class ParserIncludes {
                     const filesToCopy = matches.length > 0 ? matches : [`${tmpDir}/${normalizedFile}`];
                     for (const matchedFile of filesToCopy) {
                         const relativePath = path.relative(tmpDir, matchedFile);
-                        assert(!relativePath.startsWith("..") && !path.isAbsolute(relativePath), `Include file path escapes the fetched project: ${normalizedFile}`);
+                        assert.ok(!relativePath.startsWith("..") && !path.isAbsolute(relativePath), `Include file path escapes the fetched project: ${normalizedFile}`);
                         await fs.copy(matchedFile, `${cwd}/${target}/${relativePath}`);
                     }
                 } else {
@@ -435,7 +435,7 @@ export class ParserIncludes {
                 writeStreams.stderr(chalk`{grey downloaded ${project} ${ref} ${normalizedFile} in ${prettyHrtime(process.hrtime(time))}}\n`);
             });
         } catch (e) {
-            throw new AssertionError({message: `Project include could not be fetched { project: ${project}, ref: ${ref}, file: ${normalizedFile} }\n${e}`});
+            throw new AssertionError({message: `Project include could not be fetched { project: ${project}, ref: ${ref}, file: ${normalizedFile} }\n${String(e)}`});
         } finally {
             if (tmpDir !== null) {
                 // always cleanup temporary directory (if created)
@@ -485,7 +485,7 @@ export class ParserIncludes {
                 writeStreams.stderr(chalk`{grey downloaded ${project} ${ref} ${componentName} in ${prettyHrtime(process.hrtime(time))}}\n`);
             });
         } catch (e) {
-            throw new AssertionError({message: `Component include could not be fetched { project: ${project}, ref: ${ref}, file: ${files} }\n${e}`});
+            throw new AssertionError({message: `Component include could not be fetched { project: ${project}, ref: ${ref}, file: ${files.join(",")} }\n${String(e)}`});
         } finally {
             if (tmpDir !== null) {
                 // always cleanup temporary directory (if created)
@@ -496,24 +496,24 @@ export class ParserIncludes {
 
     static readonly memoLocalRepoFiles = (() => {
         const cache = new Map<string, string[]>();
-        return async (path: string) => {
-            let result = cache.get(path);
+        return async (repoPath: string) => {
+            let result = cache.get(repoPath);
             if (result !== undefined) return result;
 
-            const lsFilesRes = await Shell.bash("git ls-files --deduplicate", path);
-            if (lsFilesRes.exitCode != 0) {
-                throw new Error(`Failed to list tracked files in ${path}: ${lsFilesRes.stderr}`);
+            const lsFilesRes = await Shell.bash("git ls-files --deduplicate", repoPath);
+            if (lsFilesRes.exitCode !== 0) {
+                throw new Error(`Failed to list tracked files in ${repoPath}: ${lsFilesRes.stderr}`);
             }
-            result = lsFilesRes.stdout.split("\n").map(p => `${path}/${p}`);
-            cache.set(path, result);
+            result = lsFilesRes.stdout.split("\n").map(p => `${repoPath}/${p}`);
+            cache.set(repoPath, result);
             return result;
         };
     })();
 }
 
 export function validateIncludeLocal (filePath: string) {
-    assert(!filePath.startsWith("./"), `\`${filePath}\` for include:local is invalid. Gitlab does not support relative path (ie. cannot start with \`./\`).`);
-    assert(!filePath.includes(".."), `\`${filePath}\` for include:local is invalid. Gitlab does not support directory traversal.`);
+    assert.ok(!filePath.startsWith("./"), `\`${filePath}\` for include:local is invalid. Gitlab does not support relative path (ie. cannot start with \`./\`).`);
+    assert.ok(!filePath.includes(".."), `\`${filePath}\` for include:local is invalid. Gitlab does not support directory traversal.`);
 }
 
 export function resolveSemanticVersionRange (range: string, gitTags: string[]) {
@@ -523,13 +523,13 @@ export function resolveSemanticVersionRange (range: string, gitTags: string[]) {
     );
 
     const found = sanitizedSemverTags.find(t => {
-        if (range == "~latest") {
+        if (range === "~latest") {
             const semverParsed = semver.parse(t);
-            assert(semverParsed);
-            return (semverParsed.prerelease.length == 0 && semverParsed.build.length == 0);
-        } else {
-            return semver.satisfies(t, range);
+            assert.ok(semverParsed);
+            return (semverParsed.prerelease.length === 0 && semverParsed.build.length === 0);
         }
+        return semver.satisfies(t, range);
+
     });
     return found;
 }
@@ -562,7 +562,7 @@ export function remoteProjectUrl (remote: {schema: string; host: string; port: s
 }
 
 function stripUrlScheme (url: string): string {
-    return url.replace(/^https:\/\//g, "").replace(/^http:\/\//g, "");
+    return url.replaceAll(/^https:\/\//g, "").replaceAll(/^http:\/\//g, "");
 }
 
 function isStructuredInputsFile (fileInputs: {[key: string]: any}): boolean {

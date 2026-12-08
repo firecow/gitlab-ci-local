@@ -223,6 +223,15 @@ test.concurrent("services <unnamed services should be ignored>", async () => {
         noColor: true,
         stateDir: ".gitlab-ci-local-unnamed",
     }, writeStreams);
+
+    expect(writeStreams.stdoutLines).toEqual([
+        "job1 starting shell (test)",
+        "job1 $ echo \"I should run normally\"",
+        "job1 > I should run normally",
+        expect.stringMatching(/^job1 finished in /),
+        "",
+        " PASS  job1",
+    ]);
 });
 
 test.concurrent("services <registry-port>", async () => {

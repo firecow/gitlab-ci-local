@@ -34,13 +34,13 @@ const safeJsonPointer = <T>({object, pnter, fallback}: {object: any; pnter: stri
 
 const filterSingleErrorPerProperty = (errors: DefinedError[]): DefinedError[] => {
     const errorsPerProperty: Record<string, DefinedError> = {};
-    errors.forEach(error => {
+    for (const error of errors) {
         const prop =
             error.instancePath + ((error.params as any)?.additionalProperty ?? (error.params as any)?.missingProperty ?? "");
         const existingError = errorsPerProperty[prop];
         if (!existingError) {
             errorsPerProperty[prop] = error;
-            return errorsPerProperty;
+            continue;
         }
 
         const weight = AJV_ERROR_KEYWORD_WEIGHT_MAP[error.keyword] ?? 0;
@@ -49,7 +49,7 @@ const filterSingleErrorPerProperty = (errors: DefinedError[]): DefinedError[] =>
         if (weight > existingWeight) {
             errorsPerProperty[prop] = error;
         }
-    });
+    }
 
     return Object.values(errorsPerProperty);
 };
@@ -72,7 +72,7 @@ export const betterAjvErrors = ({
     const definedErrors = filterSingleErrorPerProperty(errors as DefinedError[]);
 
     return definedErrors.map((error) => {
-        const path = basePath ? pointerToDotNotation(basePath + error.instancePath) : pointerToDotNotation(error.instancePath).substring(1);
+        const path = basePath ? pointerToDotNotation(basePath + error.instancePath) : pointerToDotNotation(error.instancePath).slice(1);
         const prop = getLastSegment(error.instancePath);
         const schemaPath = error.schemaPath;
         const propertyMessage = prop ? `property '${prop}'` : path;
@@ -92,20 +92,20 @@ export const betterAjvErrors = ({
             }
             case "enum": {
                 const allowedValues = error.params.allowedValues.map((value) => value.toString());
-                const prop = getLastSegment(error.instancePath);
+                const property = getLastSegment(error.instancePath);
                 const value = safeJsonPointer({object: data, pnter: error.instancePath, fallback: ""});
                 validationError = {
-                    message: `'${prop}' property must be one of [${allowedValues.join(", ")}] (found ${value})`,
+                    message: `'${property}' property must be one of [${allowedValues.join(", ")}] (found ${value})`,
                     path,
                     schemaPath,
                 };
                 break;
             }
             case "type": {
-                const prop = getLastSegment(error.instancePath);
+                const property = getLastSegment(error.instancePath);
                 const type = error.params.type;
                 validationError = {
-                    message: `'${prop}' property type must be ${type}`,
+                    message: `'${property}' property type must be ${type}`,
                     path,
                     schemaPath,
                 };

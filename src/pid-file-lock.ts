@@ -1,6 +1,7 @@
 import fs from "fs-extra";
 import path from "node:path";
 import {randomInt} from "node:crypto";
+import {setTimeout} from "node:timers/promises";
 
 const LOCK_TIMEOUT_MS = 30_000;
 const LOCK_RETRY_BASE_MS = 50;
@@ -67,7 +68,7 @@ export const withFileLock = async <T>(lockPath: string, fn: () => Promise<T>, ti
         }
 
         const jitter = randomInt(LOCK_RETRY_BASE_MS, LOCK_RETRY_MAX_MS);
-        await new Promise((resolve) => setTimeout(resolve, jitter));
+        await setTimeout(jitter);
     }
 
     try {

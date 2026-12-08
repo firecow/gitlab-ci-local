@@ -7,6 +7,10 @@ import {GitData} from "../src/git-data.js";
 import {ParserIncludes, ParserIncludesInitOptions, remoteProjectUrl, resolveSemanticVersionRange} from "../src/parser-includes.js";
 import {WriteStreamsMock} from "../src/write-streams.js";
 
+const argv = await Argv.build({});
+const gitData = new GitData();
+Object.assign(gitData.remote, {schema: "https", host: "git.example.com", port: "443"});
+
 type GitCloneSparseCheckout = (cwd: string, stateDir: string, tmpDir: string, remote: unknown, project: string, ref: string, sparsePaths: string[]) => Promise<void>;
 const parserIncludes = ParserIncludes as unknown as {gitCloneSparseCheckout: GitCloneSparseCheckout};
 
@@ -48,11 +52,9 @@ const gitTags = [
 ];
 
 describe("resolveSemanticVersionRange", () => {
-    tests.forEach((t) => {
-        test(t.name, async () => {
-            const result = resolveSemanticVersionRange(t.range, gitTags);
-            expect(result).toEqual(t.expect);
-        });
+    test.each(tests)("$name", async (t) => {
+        const result = resolveSemanticVersionRange(t.range, gitTags);
+        expect(result).toEqual(t.expect);
     });
 });
 
@@ -85,10 +87,10 @@ describe("ParserIncludes.downloadIncludeComponent", () => {
     let invocations: {start: number; end: number}[];
 
     const makeOpts = (): ParserIncludesInitOptions => ({
-        argv: {} as Argv,
+        argv,
         cwd,
         stateDir,
-        gitData: {remote: {schema: "https", host: "git.example.com", port: "443"}} as GitData,
+        gitData,
         fetchIncludes: true,
         writeStreams: new WriteStreamsMock(),
         variables: {},
@@ -122,7 +124,7 @@ describe("ParserIncludes.downloadIncludeComponent", () => {
         ]);
 
         expect(invocations).toHaveLength(2);
-        const [first, second] = [...invocations].sort((a, b) => a.start - b.start);
+        const [first, second] = invocations.toSorted((a, b) => a.start - b.start);
         expect(first.end).toBeLessThanOrEqual(second.start);
     });
 
@@ -133,7 +135,7 @@ describe("ParserIncludes.downloadIncludeComponent", () => {
         ]);
 
         expect(invocations).toHaveLength(2);
-        const [first, second] = [...invocations].sort((a, b) => a.start - b.start);
+        const [first, second] = invocations.toSorted((a, b) => a.start - b.start);
         expect(first.start).toBeLessThan(second.end);
         expect(second.start).toBeLessThan(first.end);
     });
@@ -156,10 +158,10 @@ describe("ParserIncludes.downloadIncludeProjectFile", () => {
     let invocations: {start: number; end: number}[];
 
     const makeOpts = (): ParserIncludesInitOptions => ({
-        argv: {} as Argv,
+        argv,
         cwd,
         stateDir,
-        gitData: {remote: {schema: "https", host: "git.example.com", port: "443"}} as GitData,
+        gitData,
         fetchIncludes: true,
         writeStreams: new WriteStreamsMock(),
         variables: {},
@@ -197,7 +199,7 @@ describe("ParserIncludes.downloadIncludeProjectFile", () => {
         ]);
 
         expect(invocations).toHaveLength(2);
-        const [first, second] = [...invocations].sort((a, b) => a.start - b.start);
+        const [first, second] = invocations.toSorted((a, b) => a.start - b.start);
         expect(first.end).toBeLessThanOrEqual(second.start);
         const refDir = path.join(cwd, stateDir, "includes", "git.example.com", "grp/proj", "v1.0.0");
         expect((await fs.stat(path.join(refDir, "job-a.yml"))).isFile()).toBe(true);
@@ -211,7 +213,7 @@ describe("ParserIncludes.downloadIncludeProjectFile", () => {
         ]);
 
         expect(invocations).toHaveLength(2);
-        const [first, second] = [...invocations].sort((a, b) => a.start - b.start);
+        const [first, second] = invocations.toSorted((a, b) => a.start - b.start);
         expect(first.end).toBeLessThanOrEqual(second.start);
         const refDir = path.join(cwd, stateDir, "includes", "git.example.com", "grp/proj", "v1.0.0");
         expect((await fs.stat(path.join(refDir, "job.yml"))).isFile()).toBe(true);

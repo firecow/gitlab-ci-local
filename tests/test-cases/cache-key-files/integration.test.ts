@@ -49,20 +49,20 @@ test.concurrent("cache-key-files <cache-key-file file dont exist>", async () => 
 
 test.concurrent("cache-key-files file containing `*` should not crash", async () => {
     const writeStreams = new WriteStreamsMock();
-    await handler({
+    await expect(handler({
         cwd: "tests/test-cases/cache-key-files",
         file: ".gitlab-ci-1.yml",
         noColor: true,
         stateDir: ".gitlab-ci-local-cache-key-files-star",
-    }, writeStreams);
+    }, writeStreams)).resolves.toBeUndefined();
 });
 
 test.concurrent("cache-key-files file containing `'` should not crash", async () => {
     const writeStreams = new WriteStreamsMock();
-    await handler({
+    await expect(handler({
         cwd: "tests/test-cases/cache-key-files",
         file: ".gitlab-ci-2.yml",
         noColor: true,
         stateDir: ".gitlab-ci-local-cache-key-files-quote",
-    }, writeStreams);
+    }, writeStreams)).resolves.toBeUndefined();
 });
