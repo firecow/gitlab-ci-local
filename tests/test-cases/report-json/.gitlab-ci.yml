@@ -1,3 +1,4 @@
+---
 success-job:
   stage: test
   script:
