@@ -1767,7 +1767,7 @@ If you know what you're doing and would like to suppress this warning, use one o
             await Promise.any(Object.keys(imageInspect[0].Config.ExposedPorts)
                 .filter((port) => port.endsWith("/tcp"))
                 .map((port) => {
-                    const portNum = Math.trunc(Number(port.replace("/tcp", "")));
+                    const portNum = Number.parseInt(port.replace("/tcp", ""), 10);
                     const containerName = `gcl-wait-for-it-${this.jobId}-${serviceIndex}-${portNum}`;
                     const spawnCmd = [this.argv.containerExecutable, "run", "--rm", `--name=${containerName}`, "--network", `${this._serviceNetworkId}`, (waitImageName), `${serviceAlias}:${portNum}`, "-t", `${waitForServicesTimeout}`];
                     this._containersToClean.push(containerName);
@@ -1789,7 +1789,7 @@ If you know what you're doing and would like to suppress this warning, use one o
             await Promise.allSettled(Object.keys(imageInspect[0].Config.ExposedPorts)
                 .filter((port) => port.endsWith("/tcp"))
                 .map((port) => {
-                    const portNum = Math.trunc(Number(port.replace("/tcp", "")));
+                    const portNum = Number.parseInt(port.replace("/tcp", ""), 10);
                     return Shell.spawn([this.argv.containerExecutable, "rm", "-vf", `gcl-wait-for-it-${this.jobId}-${serviceIndex}-${portNum}`]);
                 }));
         }

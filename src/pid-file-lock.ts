@@ -27,7 +27,7 @@ const tryRemoveStaleLock = (lockPath: string): boolean => {
         return true;
     }
 
-    const pid = Math.trunc(Number(content));
+    const pid = Number.parseInt(content, 10);
     if (Number.isNaN(pid)) {
         try {
             fs.unlinkSync(lockPath);

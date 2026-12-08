@@ -173,7 +173,8 @@
                 "considerDefaultExhaustiveForUnions": true
             }
         ],
-        "typescript/no-unnecessary-type-conversion": "off"
+        "typescript/no-unnecessary-type-conversion": "off",
+        "unicorn/prefer-number-coercion": "off"
     },
     "overrides": [
         {
