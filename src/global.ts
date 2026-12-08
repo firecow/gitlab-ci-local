@@ -18,7 +18,7 @@ String.prototype.matchRE2JS = function (o: RE2JS): Array<string> | null {
     const matcher = o.matcher(this.toString());
     while (matcher.find()) {
         const g = matcher.group();
-        if (g == null || g == "") continue;
+        if (g == null || g === "") continue;
         results = results ?? [];
         results.push(g);
     }
@@ -40,7 +40,7 @@ String.prototype.matchAllRE2JS = function (o: RE2JS) {
 
             if (matcher.namedGroups && Object.keys(matcher.namedGroups).length > 0) {
                 const groups = Object.create(null);
-                for (const [name, value] of Object.entries(matcher.namedGroups as Record<string, number>)) {
+                for (const [name, value] of Object.entries(matcher.namedGroups)) {
                     groups[name] = matcher.group(value);
                 }
                 match.groups = groups;

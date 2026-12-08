@@ -44,7 +44,7 @@ test.concurrent("include-inputs required inputs", async () => {
             preview: true,
         }, writeStreams);
     } catch (e: any) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toContain("This GitLab CI configuration is invalid:");
         expect(e.message).toContain(
             chalk`\`{blueBright required_inputs}\` input: required value has not been provided`,
@@ -63,7 +63,7 @@ test.concurrent("include-inputs unknown interpolation key (TypeError)", async ()
             preview: true,
         }, writeStreams);
     } catch (e: any) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toContain("This GitLab CI configuration is invalid:");
         expect(e.message).toContain(
             chalk`unknown interpolation key: \`foo\`.`,
@@ -82,7 +82,7 @@ test.concurrent("include-inputs unknown interpolation key (AssertionError)", asy
             preview: true,
         }, writeStreams);
     } catch (e: any) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toContain("This GitLab CI configuration is invalid:");
         expect(e.message).toContain(
             chalk`unknown interpolation key: \`foo\`.`,
@@ -164,7 +164,7 @@ test.concurrent("include-inputs inputs validation for array", async () => {
         }, writeStreams);
         expect(true).toBe(false);
     } catch (e) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toContain("This GitLab CI configuration is invalid:");
         expect(e.message).toContain(chalk`\`{blueBright array_input}\` input: provided value is not a {blueBright array}.`);
     }
@@ -179,7 +179,7 @@ test.concurrent("include-inputs inputs validation for string", async () => {
         }, writeStreams);
         expect(true).toBe(false);
     } catch (e) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toContain("This GitLab CI configuration is invalid:");
         expect(e.message).toContain(chalk`\`{blueBright string_input}\` input: provided value is not a {blueBright string}.`);
     }
@@ -193,7 +193,7 @@ test.concurrent("include-inputs inputs validation for number", async () => {
             preview: true,
         }, writeStreams);
     } catch (e: any) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toContain("This GitLab CI configuration is invalid:");
         expect(e.message).toContain(chalk`\`{blueBright number_input}\` input: provided value is not a {blueBright number}.`);
         return;
@@ -254,7 +254,7 @@ test.concurrent("include-inputs reports unsupported value types when validation 
             skipInputValidation: true,
         }, writeStreams);
     } catch (e: any) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toContain("This GitLab CI configuration is invalid:");
         expect(e.message).toContain(chalk`\`{blueBright object_input}\` input: provided value has unsupported type {blueBright object}.`);
         return;
@@ -272,7 +272,7 @@ test.concurrent("include-inputs reports null values when validation is skipped",
             skipInputValidation: true,
         }, writeStreams);
     } catch (e: any) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toContain("This GitLab CI configuration is invalid:");
         expect(e.message).toContain(chalk`\`{blueBright null_input}\` input: provided value has unsupported type {blueBright null}.`);
         return;
@@ -354,7 +354,7 @@ test.concurrent("include-inputs inputs validation for boolean", async () => {
             preview: true,
         }, writeStreams);
     } catch (e: any) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toContain("This GitLab CI configuration is invalid:");
         expect(e.message).toContain(chalk`\`{blueBright boolean_input}\` input: provided value is not a {blueBright boolean}.`);
         return;
@@ -371,7 +371,7 @@ test.concurrent("include-inputs inputs validation for unsupported type", async (
             preview: true,
         }, writeStreams);
     } catch (e: any) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toContain("This GitLab CI configuration is invalid:");
         expect(e.message).toContain(
             chalk`header:spec:inputs:{blueBright unsupported_type_input} input type unknown value: {blueBright foo}.`,
@@ -390,7 +390,7 @@ test.concurrent("include-inputs options validation", async () => {
             preview: true,
         }, writeStreams);
     } catch (e: any) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toContain("This GitLab CI configuration is invalid:");
         expect(e.message).toContain(
             chalk`\`{blueBright options_input}\` input: \`{blueBright fizz}\` cannot be used because it is not in the list of allowed options.`,
@@ -448,7 +448,7 @@ test.concurrent("include-inputs options array2 validation", async () => {
             preview: true,
         }, writeStreams);
     } catch (e: any) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toContain("This GitLab CI configuration is invalid:");
         expect(e.message).toContain(
             chalk`\`{blueBright options_input}\` input: \`{blueBright fizz}\` cannot be used because it is not in the list of allowed options.`,
@@ -467,7 +467,7 @@ test.concurrent("include-inputs too many functions in interpolation block", asyn
             preview: true,
         }, writeStreams);
     } catch (e: any) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toContain("This GitLab CI configuration is invalid:");
         expect(e.message).toContain("too many functions in interpolation block.");
         expect(writeStreams.stderrLines.join("\n")).toContain("interpolation functions is currently not supported");
@@ -505,7 +505,7 @@ test.concurrent("include-inputs regex validation (invalid)", async () => {
             preview: true,
         }, writeStreams);
     } catch (e: any) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toContain("This GitLab CI configuration is invalid:");
         expect(e.message).toContain(
             chalk`\`{blueBright version}\` input: \`{blueBright invalid-version}\` does not match required regex: {blueBright ^v\\d+\\.\\d+\\.\\d+$}.`,
@@ -582,7 +582,7 @@ test.concurrent("include-inputs regex validation uses RE2 syntax (invalid)", asy
             preview: true,
         }, writeStreams);
     } catch (e: any) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toContain(
             chalk`\`{blueBright word}\` input: \`{blueBright hello world}\` does not match required regex: {blueBright ^[^[:space:]]+$}.`,
         );
@@ -600,7 +600,7 @@ test.concurrent("include-inputs regex validation (invalid pattern)", async () =>
             preview: true,
         }, writeStreams);
     } catch (e: any) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toContain("This GitLab CI configuration is invalid:");
         expect(e.message).toContain(
             chalk`\`{blueBright version}\` input: regex \`{blueBright ^[unclosed}\` is not a valid regular expression.`,

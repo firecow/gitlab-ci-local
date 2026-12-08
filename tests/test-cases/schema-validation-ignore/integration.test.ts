@@ -48,7 +48,7 @@ test.concurrent("should be still fail for schemaPath that's not ignored", async 
         const expected = `Invalid .gitlab-ci.yml configuration!
 \t• property 'tags' must not have fewer than 1 items at job.tags [#/definitions/tags/minItems]
 `;
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toContain(expected);
     }
 });

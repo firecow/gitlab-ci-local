@@ -17,7 +17,7 @@ test.concurrent("include-invalid-local", async () => {
         }, writeStreams);
         expect(true).toBe(false);
     } catch (e) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toBe("Local include file cannot be found .gitlab-ci-invalid.yml");
     }
 });

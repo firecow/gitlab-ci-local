@@ -128,7 +128,7 @@ describe("evaluateRuleChanges", () => {
         },
     ];
     tests.forEach((t) => {
-        test.concurrent(`${t.description} \t\t [input: ${t.input} pattern: ${t.pattern} hasChanges: ${t.hasChanges}]`, () => {
+        test.concurrent(`${t.description} \t\t [input: ${t.input.join(",")} pattern: ${t.pattern.join(",")} hasChanges: ${t.hasChanges}]`, () => {
             const spy = vi.spyOn(GitData, "changedFiles");
             spy.mockReturnValue(t.input);
             expect(evaluateRuleChanges("origin/master", t.pattern, ".")).toBe(t.hasChanges);
@@ -229,7 +229,7 @@ describe("getAllServiceAliases", () => {
     tests.forEach(({input, expected}) => {
         suffixes.forEach((suffix) => {
             const serviceName = `${input}${suffix}`;
-            test.concurrent(`${serviceName}`, () => {
+            test.concurrent(serviceName, () => {
                 const service = {
                     name: serviceName,
                     entrypoint: null,

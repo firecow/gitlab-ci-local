@@ -17,7 +17,7 @@ test.concurrent("schema validation <test-job>", async () => {
         }, writeStreams);
         expect(true).toBe(false);
     } catch (e: any) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toContain("Invalid .gitlab-ci.yml configuration!");
         expect(e.message).toContain("property 'script' must not have fewer than 1 characters");
         expect(e.message).toContain("'when' property must be one of [on_success, on_failure, always, never, manual, delayed] (found manual2)");
@@ -78,7 +78,7 @@ Invalid .gitlab-ci.yml configuration!
 \t• 'variables' property type must be object at error4.variables [#/definitions/jobVariables/type]
 
 `;
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toContain(expected);
     }
 });
@@ -102,7 +102,7 @@ test.concurrent("schema validation 5 errors", async () => {
 \t• 'variables' property type must be object at error5.variables [#/definitions/jobVariables/type]
 
 For further troubleshooting, consider either of the following:`;
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toContain(expected);
     }
 });
@@ -127,7 +127,7 @@ test.concurrent("schema validation 6 errors", async () => {
 \t... and 1 more
 
 `;
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toContain(expected);
     }
 });

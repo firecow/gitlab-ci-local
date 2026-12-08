@@ -36,12 +36,12 @@ export class Parser {
     readonly pipelineIid: number;
     readonly expandVariables: boolean;
 
-    private constructor (argv: Argv, writeStreams: WriteStreams, pipelineIid: number, jobs: Job[], expandVariables: boolean) {
+    private constructor (argv: Argv, writeStreams: WriteStreams, pipelineIid: number, jobs: Job[], shouldExpandVariables: boolean) {
         this.argv = argv;
         this.writeStreams = writeStreams;
         this.pipelineIid = pipelineIid;
         this.jobs = jobs;
-        this.expandVariables = expandVariables;
+        this.expandVariables = shouldExpandVariables;
     }
 
     get stages (): readonly string[] {
@@ -56,8 +56,8 @@ export class Parser {
         return this._jobNamePad ?? 0;
     }
 
-    static async create (argv: Argv, writeStreams: WriteStreams, pipelineIid: number, jobs: Job[], expandVariables: boolean = true) {
-        const parser = new Parser(argv, writeStreams, pipelineIid, jobs, expandVariables);
+    static async create (argv: Argv, writeStreams: WriteStreams, pipelineIid: number, jobs: Job[], shouldExpandVariables: boolean = true) {
+        const parser = new Parser(argv, writeStreams, pipelineIid, jobs, shouldExpandVariables);
         const time = process.hrtime();
         await parser.init();
         const warnings = Validator.run(parser.jobs, parser.stages);
@@ -72,7 +72,7 @@ export class Parser {
         const pathToExpandedGitLabCi = path.join(argv.cwd, argv.stateDir, "expanded-gitlab-ci.yml");
         fs.mkdirpSync(path.join(argv.cwd, argv.stateDir));
         fs.writeFileSync(pathToExpandedGitLabCi, yaml.dump(parser.gitlabData));
-        if (argv.childPipelineDepth == 0) writeStreams.stderr(chalk`{grey parsing and downloads finished in ${prettyHrtime(parsingTime)}.}\n`);
+        if (argv.childPipelineDepth === 0) writeStreams.stderr(chalk`{grey parsing and downloads finished in ${prettyHrtime(parsingTime)}.}\n`);
 
         for (const warning of warnings) {
             writeStreams.stderr(chalk`{yellow ${warning}}\n`);
@@ -80,13 +80,13 @@ export class Parser {
 
         // # Second layer of check for errors that are not caught in Validator.run
         if (parser.argv.jsonSchemaValidation) {
-            const time = process.hrtime();
+            const validationTime = process.hrtime();
             Validator.jsonSchemaValidation({
                 pathToExpandedGitLabCi,
                 gitLabCiConfig: parser.gitlabData,
                 argv,
             });
-            if (argv.childPipelineDepth == 0) writeStreams.stderr(chalk`{grey json schema validated in ${prettyHrtime(process.hrtime(time))}}\n`);
+            if (argv.childPipelineDepth === 0) writeStreams.stderr(chalk`{grey json schema validated in ${prettyHrtime(process.hrtime(validationTime))}}\n`);
         }
         return parser;
     }
@@ -148,7 +148,7 @@ export class Parser {
             }
         }
 
-        assert(Array.isArray(gitlabData.stages), chalk`{yellow stages:} must be an array`);
+        assert.ok(Array.isArray(gitlabData.stages), chalk`{yellow stages:} must be an array`);
         if (!gitlabData.stages.includes(".pre")) {
             gitlabData.stages.unshift(".pre");
         }
@@ -159,7 +159,7 @@ export class Parser {
 
         // Check job variables for invalid hash of key value pairs, and cast numbers to strings
         forEachRealJob(gitlabData, (jobName, jobData) => {
-            assert(jobData.when !== "never",
+            assert.ok(jobData.when !== "never",
                 chalk`This GitLab CI configuration is invalid: jobs:${jobName} when:never can only be used in a rules section or workflow:rules`,
             );
             for (const [key, value] of Object.entries(jobData.variables ?? {})) {
@@ -168,8 +168,8 @@ export class Parser {
 
             for (let i = 0; i < (jobData.services ?? []).length; i++) {
                 const service = jobData.services[i];
-                for (const [key, value] of Object.entries(service.variables || {})) {
-                    assert(
+                for (const [key, value] of Object.entries(service.variables ?? {})) {
+                    assert.ok(
                         typeof value === "string" || typeof value === "number" || typeof value === "boolean",
                         chalk`{blueBright ${jobName}.services[${i}]} has invalid variables hash of key value pairs. ${key}=${value}`,
                     );
@@ -182,8 +182,8 @@ export class Parser {
 
         // Generate jobs and put them into stages
         forEachRealJob(gitlabData, (jobName, jobData) => {
-            assert(gitData != null, "gitData must be set");
-            assert(variablesFromFiles != null, "homeVariables must be set");
+            assert.ok(gitData != null, "gitData must be set");
+            assert.ok(variablesFromFiles != null, "homeVariables must be set");
 
             let nodeIndex = 1;
             const parallelMatrixVariablesList = parallel.matrixVariablesList(jobData, jobName);
@@ -224,7 +224,7 @@ export class Parser {
                     expandVariables: this.expandVariables,
                 });
                 const foundStage = this.stages.includes(job.stage);
-                assert(foundStage, chalk`{yellow stage:${job.stage}} not found for {blueBright ${job.name}}`);
+                assert.ok(foundStage, chalk`{yellow stage:${job.stage}} not found for {blueBright ${job.name}}`);
                 this.jobs.push(job);
                 nodeIndex++;
             }
@@ -245,7 +245,7 @@ export class Parser {
                         jobNeedsLength = found.needs.map(f => f.job.length);
                     }
                 }
-                const jobLength = typeof job == "string" ? job.length : job.name.length;
+                const jobLength = typeof job === "string" ? job.length : job.name.length;
                 this._jobNamePad = Math.max(jobLength, this._jobNamePad ?? 0, ...jobNeedsLength);
             });
             if (this.argv.maxJobNamePadding !== null) {
@@ -282,13 +282,13 @@ export class Parser {
         return {_file: fileInputs, _cliGlobal: cliInput._global, _cliComponents: cliInput._components};
     }
 
-    static async loadYaml (filePath: string, ctx: any = {}, expandVariables: boolean = true, writeStreams?: WriteStreams): Promise<any> {
-        const ymlPath = `${filePath}`;
+    static async loadYaml (filePath: string, ctx: any = {}, shouldExpandVariables: boolean = true, writeStreams?: WriteStreams): Promise<any> {
+        const ymlPath = filePath;
         if (!fs.existsSync(ymlPath)) {
             return {};
         }
 
-        const fileContent = await fs.readFile(`${filePath}`, "utf8");
+        const fileContent = await fs.readFile(filePath, "utf8");
         const fileSplit = fileContent.split(/\r?\n/g);
         const fileSplitClone = fileSplit.slice();
 
@@ -297,7 +297,7 @@ export class Parser {
         let injectSSHAgent = null;
         let noArtifactsToSourceMatch = null;
         let index = 0;
-        if (expandVariables) {
+        if (shouldExpandVariables) {
             for (const line of fileSplit) {
                 if (/^\s*#/.test(line)) {
                     interactiveMatch = interactiveMatch ?? /#\s?@\s?[Ii]nteractive/.exec(line);
@@ -384,7 +384,7 @@ export class Parser {
                         const firstTwoChar = firstChar + secondChar;
                         switch (inputType) {
                             case "array":
-                                if ((secondChar == "\"" && lastChar == "\"") && firstChar != "\\") {
+                                if ((secondChar === "\"" && lastChar === "\"") && firstChar !== "\\") {
                                     return firstChar + JSON.stringify(inputValue);
                                 }
 
@@ -398,19 +398,19 @@ export class Parser {
 
                             case "number":
                             case "boolean":
-                                if ((secondChar == "\"" && lastChar == "\"") && firstChar != "\\") {
+                                if ((secondChar === "\"" && lastChar === "\"") && firstChar !== "\\") {
                                     return firstChar + inputValue;
                                 }
                                 return firstTwoChar + inputValue + lastChar;
 
                             default:
-                                throw new Error(`Unhandled case ${inputType satisfies never}`);
+                                throw new Error(`Unhandled case ${String(inputType satisfies never)}`);
                         }
                     })
                 .replaceAll( // https://docs.gitlab.com/ci/components/#use-component-context-in-components
                     /\$\[\[\s*component\.(?<interpolationKey>name|reference|version|sha)\s*\]\]/g // regexr.com/8lotc
                     , (_: string, interpolationKey: string) => {
-                        return getComponentValue(filePath, ctx, interpolationKey) || _;
+                        return getComponentValue(filePath, ctx, interpolationKey) ?? _;
                     });
             return JSON.parse(interpolatedConfigurations);
         }
@@ -424,22 +424,22 @@ function isGitlabSpecFile (fileData: any) {
 
 function getComponentValue (filePath: string, ctx: any, interpolationKey: string) {
     const {component} = ctx;
-    assert(component !== undefined, chalk`This GitLab CI configuration is invalid: \`{blueBright ${filePath}}\`: \`{blueBright component.${interpolationKey}}\` cannot be used outside a component.`);
+    assert.ok(component !== undefined, chalk`This GitLab CI configuration is invalid: \`{blueBright ${filePath}}\`: \`{blueBright component.${interpolationKey}}\` cannot be used outside a component.`);
     return component[interpolationKey];
 }
 
 function validateInterpolationKey (ctx: any) {
     const {configFilePath, interpolationKey, inputsSpecification} = ctx;
     const invalidInterpolationKeyErr = chalk`This GitLab CI configuration is invalid: \`{blueBright ${configFilePath}}\`: unknown interpolation key: \`${interpolationKey}\`.`;
-    assert(inputsSpecification.spec.inputs?.[interpolationKey] !== undefined, invalidInterpolationKeyErr);
+    assert.ok(inputsSpecification.spec.inputs?.[interpolationKey] !== undefined, invalidInterpolationKeyErr);
 }
 
 function validateInterpolationFunctions (ctx: any) {
     const {interpolationFunctions, configFilePath} = ctx;
-    if (interpolationFunctions != "") {
+    if (interpolationFunctions !== "") {
         ctx.writeStreams?.stderr(chalk`{black.bgYellowBright  WARN } interpolation functions is currently not supported via gitlab-ci-local. Functions will just be a no-op.\n`);
     }
-    assert(interpolationFunctions.split("|").length <= MAX_FUNCTIONS, chalk`This GitLab CI configuration is invalid: \`{blueBright ${configFilePath}}\`: too many functions in interpolation block.`);
+    assert.ok(interpolationFunctions.split("|").length <= MAX_FUNCTIONS, chalk`This GitLab CI configuration is invalid: \`{blueBright ${configFilePath}}\`: too many functions in interpolation block.`);
 }
 
 function validateInput (ctx: any) {
@@ -447,22 +447,22 @@ function validateInput (ctx: any) {
     const inputValue = getInputValue(ctx);
 
     const expectedInputType = getExpectedInputType(ctx);
-    assert(INCLUDE_INPUTS_SUPPORTED_TYPES.includes(expectedInputType),
+    assert.ok(INCLUDE_INPUTS_SUPPORTED_TYPES.includes(expectedInputType),
         chalk`This GitLab CI configuration is invalid: \`{blueBright ${configFilePath}}\`: header:spec:inputs:{blueBright ${interpolationKey}} input type unknown value: {blueBright ${expectedInputType}}.`);
 
     const inputType = Array.isArray(inputValue) ? "array" : typeof inputValue;
-    assert(inputType === expectedInputType,
+    assert.ok(inputType === expectedInputType,
         chalk`This GitLab CI configuration is invalid: \`{blueBright ${configFilePath}}\`: \`{blueBright ${interpolationKey}}\` input: provided value is not a {blueBright ${expectedInputType}}.`);
 
     const options = inputsSpecification.spec.inputs[interpolationKey]?.options;
     if (options) {
-        if (inputType == "array") {
+        if (inputType === "array") {
             for (const itemValue of inputValue) {
-                assert(options.includes(itemValue),
+                assert.ok(options.includes(itemValue),
                     chalk`This GitLab CI configuration is invalid: \`{blueBright ${configFilePath}}\`: \`{blueBright ${interpolationKey}}\` input: \`{blueBright ${itemValue}}\` cannot be used because it is not in the list of allowed options.`);
             }
         } else {
-            assert(options.includes(inputValue),
+            assert.ok(options.includes(inputValue),
                 chalk`This GitLab CI configuration is invalid: \`{blueBright ${configFilePath}}\`: \`{blueBright ${interpolationKey}}\` input: \`{blueBright ${inputValue}}\` cannot be used because it is not in the list of allowed options.`);
         }
     }
@@ -473,9 +473,9 @@ function validateInput (ctx: any) {
         try {
             re = RE2JS.compile(regex);
         } catch {
-            assert(false, chalk`This GitLab CI configuration is invalid: \`{blueBright ${configFilePath}}\`: \`{blueBright ${interpolationKey}}\` input: regex \`{blueBright ${regex}}\` is not a valid regular expression.`);
+            assert.ok(false, chalk`This GitLab CI configuration is invalid: \`{blueBright ${configFilePath}}\`: \`{blueBright ${interpolationKey}}\` input: regex \`{blueBright ${regex}}\` is not a valid regular expression.`);
         }
-        assert(re.test(String(inputValue)),
+        assert.ok(re.test(String(inputValue)),
             chalk`This GitLab CI configuration is invalid: \`{blueBright ${configFilePath}}\`: \`{blueBright ${interpolationKey}}\` input: \`{blueBright ${inputValue}}\` does not match required regex: {blueBright ${regex}}.`);
     }
 }
@@ -496,7 +496,7 @@ function getActualInputType (inputValue: any, ctx: any): InputType {
     if (inputValue === null) {
         inputType = "null";
     }
-    assert(INCLUDE_INPUTS_SUPPORTED_TYPES.includes(inputType as InputType),
+    assert.ok(INCLUDE_INPUTS_SUPPORTED_TYPES.includes(inputType as InputType),
         chalk`This GitLab CI configuration is invalid: \`{blueBright ${configFilePath}}\`: \`{blueBright ${interpolationKey}}\` input: provided value has unsupported type {blueBright ${inputType}}.`);
     return inputType as InputType;
 }
@@ -505,11 +505,11 @@ function getInputValue (ctx: any) {
     const {inputs, interpolationKey, configFilePath, inputsSpecification} = ctx;
     const inputValue = inputs?.[interpolationKey] ??
         inputsSpecification.spec.inputs[interpolationKey]?.default;
-    assert(inputValue !== undefined, chalk`This GitLab CI configuration is invalid: \`{blueBright ${configFilePath}}\`: \`{blueBright ${interpolationKey}}\` input: required value has not been provided.`);
+    assert.ok(inputValue !== undefined, chalk`This GitLab CI configuration is invalid: \`{blueBright ${configFilePath}}\`: \`{blueBright ${interpolationKey}}\` input: required value has not been provided.`);
     return inputValue;
 }
 
 function getExpectedInputType (ctx: any): InputType {
     const {interpolationKey, inputsSpecification} = ctx;
-    return inputsSpecification.spec.inputs[interpolationKey]?.type || "string";
+    return inputsSpecification.spec.inputs[interpolationKey]?.type ?? "string";
 }

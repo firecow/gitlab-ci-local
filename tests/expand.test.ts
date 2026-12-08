@@ -41,7 +41,7 @@ test.concurrent("extends invalid job", () => {
         });
         expect(true).toBe(false);
     } catch (e) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toBe(chalk`{blueBright build-job} is unspecified, used by {blueBright test-job} extends`);
     }
 });
@@ -54,7 +54,7 @@ test.concurrent("extends infinite loop", () => {
         });
         expect(true).toBe(false);
     } catch (e) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toBe(chalk`{blueBright test-job}: circular dependency detected in \`extends\``);
     }
 });

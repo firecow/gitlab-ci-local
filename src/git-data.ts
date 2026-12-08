@@ -45,23 +45,22 @@ export class GitData {
     }
 
     private async initCommitData (cwd: string, writeStreams: WriteStreams): Promise<void> {
-        const promises = [];
-
-        const refNamePromise = Shell.spawn(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd);
-        promises.push(refNamePromise.then(({stdout}) => {
+        const initRefName = async () => {
+            const {stdout} = await Shell.spawn(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd);
             this.commit.REF_NAME = stdout.trimEnd();
-        }));
+        };
 
-        const shaPromise = Shell.spawn(["git", "rev-parse", "HEAD"], cwd);
-        promises.push(shaPromise.then(({stdout}) => {
+        const initSha = async () => {
+            const {stdout} = await Shell.spawn(["git", "rev-parse", "HEAD"], cwd);
             this.commit.SHA = stdout.trimEnd();
-        }));
+        };
 
         try {
-            await Promise.all(promises);
+            await Promise.all([initRefName(), initSha()]);
         } catch (e: any) {
             if (e instanceof AssertionError) {
-                return writeStreams.stderr(chalk`{yellow ${e.message}}\n`);
+                writeStreams.stderr(chalk`{yellow ${e.message}}\n`);
+                return;
             }
             writeStreams.stderr(chalk`{yellow Using fallback git commit data}\n`);
             writeStreams.stderr(chalk`{yellow   ${e.message}\n}`);
@@ -77,11 +76,10 @@ export class GitData {
                 const {stdout: remoteDefaultBranches} = await Shell.spawn(["git", "for-each-ref", "--format=%(refname:lstrip=3)", "refs/remotes/origin/main", "refs/remotes/origin/master"], cwd);
                 this.branches.default = remoteDefaultBranches.split("\n").find((branch) => branch === "main" || branch === "master") ?? this.branches.default;
                 writeStreams.stderr(chalk`{yellow Unable to retrieve default remote branch, falling back to \`${this.branches.default}\`. The default remote branch can be set via \`git remote set-head origin <default_branch>\`\n}`);
-                writeStreams.stderr(chalk`{yellow   ${e.message}\n}`);
             } else {
                 writeStreams.stderr(chalk`{yellow Unable to retrieve default remote branch, falling back to \`${this.branches.default}\`.\n}`);
-                writeStreams.stderr(chalk`{yellow   ${e.message}\n}`);
             }
+            writeStreams.stderr(chalk`{yellow   ${e.message}\n}`);
         }
     }
 
@@ -109,7 +107,7 @@ export class GitData {
 
             if (normalizedGitRemote.startsWith("http")) {
                 gitRemoteMatch = /(?<schema>https?):\/\/(?:([^:]+):([^@]+)@)?(?<host>[^/:]+)(?::(?<port>\d+)?)?\/(?<group>\S+)\/(?<project>\S+)/.exec(normalizedGitRemote);
-                assert(gitRemoteMatch?.groups != null, "git remote get-url origin didn't provide valid matches");
+                assert.ok(gitRemoteMatch?.groups != null, "git remote get-url origin didn't provide valid matches");
 
                 let port = "443";
                 if (gitRemoteMatch.groups.schema === "https") {
@@ -124,7 +122,7 @@ export class GitData {
                 this.remote.port = port;
             } else if (normalizedGitRemote.startsWith("ssh://")) {
                 gitRemoteMatch = /(?<schema>ssh):\/\/(\w+)@(?<host>[^/:]+)(?::(?<port>\d+)?)?\/(?<group>\S+)\/(?<project>\S+)/.exec(normalizedGitRemote);
-                assert(gitRemoteMatch?.groups != null, "git remote get-url origin didn't provide valid matches");
+                assert.ok(gitRemoteMatch?.groups != null, "git remote get-url origin didn't provide valid matches");
 
                 this.remote.host = gitRemoteMatch.groups.host;
                 this.remote.group = gitRemoteMatch.groups.group;
@@ -133,7 +131,7 @@ export class GitData {
                 this.remote.port = gitRemoteMatch.groups.port ?? "22";
             } else {
                 gitRemoteMatch = /(?<username>\S+)@(?<host>[^:]+):(?<group>\S+)\/(?<project>\S+)/.exec(normalizedGitRemote); // regexr.com/7vjoq
-                assert(gitRemoteMatch?.groups != null, "git remote get-url origin didn't provide valid matches");
+                assert.ok(gitRemoteMatch?.groups != null, "git remote get-url origin didn't provide valid matches");
 
                 const {stdout} = await Shell.spawn(["ssh", "-G", `${gitRemoteMatch.groups.username}@${gitRemoteMatch.groups.host}`]);
                 const port = stdout.split("\n").find((line) => line.startsWith("port "))!.split(" ")[1];
@@ -156,22 +154,28 @@ export class GitData {
     async initUserData (cwd: string, writeStreams: WriteStreams): Promise<void> {
         const promises = [];
 
-        const gitUsernamePromise = Shell.spawn(["git", "config", "user.name"], cwd).then(({stdout}) => {
-            this.user.GITLAB_USER_NAME = stdout.trimEnd();
-        }).catch((e) => {
-            writeStreams.stderr(chalk`{yellow Using fallback git user.name}\n`);
-            writeStreams.stderr(chalk`{yellow   ${e.message}\n}`);
-        });
+        const gitUsernamePromise = (async () => {
+            try {
+                const {stdout} = await Shell.spawn(["git", "config", "user.name"], cwd);
+                this.user.GITLAB_USER_NAME = stdout.trimEnd();
+            } catch (e: any) {
+                writeStreams.stderr(chalk`{yellow Using fallback git user.name}\n`);
+                writeStreams.stderr(chalk`{yellow   ${e.message}\n}`);
+            }
+        })();
         promises.push(gitUsernamePromise);
 
-        const gitEmailPromise = Shell.spawn(["git", "config", "user.email"], cwd).then(({stdout}) => {
-            const email = stdout.trimEnd();
-            this.user.GITLAB_USER_EMAIL = email;
-            this.user.GITLAB_USER_LOGIN = email.replace(/@.*/, "");
-        }).catch((e) => {
-            writeStreams.stderr(chalk`{yellow Using fallback git user.email}\n`);
-            writeStreams.stderr(chalk`{yellow   ${e.message}\n}`);
-        });
+        const gitEmailPromise = (async () => {
+            try {
+                const {stdout} = await Shell.spawn(["git", "config", "user.email"], cwd);
+                const email = stdout.trimEnd();
+                this.user.GITLAB_USER_EMAIL = email;
+                this.user.GITLAB_USER_LOGIN = email.replace(/@.*/, "");
+            } catch (e: any) {
+                writeStreams.stderr(chalk`{yellow Using fallback git user.email}\n`);
+                writeStreams.stderr(chalk`{yellow   ${e.message}\n}`);
+            }
+        })();
         promises.push(gitEmailPromise);
 
         const osUidPromise = (async () => {

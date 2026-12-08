@@ -20,9 +20,9 @@ export function init ({gitData, argv, envMatchedVariables}: PredefinedVariablesO
     const CI_SERVER_PROTOCOL = _variables["CI_SERVER_PROTOCOL"] ?? ((gitData.remote.schema === "http" || gitData.remote.schema === "https") ? gitData.remote.schema : "https");
     const CI_SERVER_PORT = _variables["CI_SERVER_PORT"] ?? ((gitData.remote.schema === "http" || gitData.remote.schema === "https") ? gitData.remote.port : "443");
     const CI_SERVER_SHELL_SSH_PORT = _variables["CI_SERVER_SHELL_SSH_PORT"] ?? ((gitData.remote.schema === "ssh") ? gitData.remote.port : "22");
-    const CI_SERVER_HOST = _variables["CI_SERVER_HOST"] ?? `${gitData.remote.host}`;
+    const CI_SERVER_HOST = _variables["CI_SERVER_HOST"] ?? gitData.remote.host;
     const CI_SERVER_SHELL_SSH_HOST = _variables["CI_SERVER_SHELL_SSH_HOST"] ?? CI_SERVER_HOST;
-    const CI_SERVER_FQDN = _variables["CI_SERVER_FQDN"] ?? (CI_SERVER_PORT == "443" ? gitData.remote.host : `${gitData.remote.host}:${CI_SERVER_PORT}`);
+    const CI_SERVER_FQDN = _variables["CI_SERVER_FQDN"] ?? (CI_SERVER_PORT === "443" ? gitData.remote.host : `${gitData.remote.host}:${CI_SERVER_PORT}`);
     const CI_SERVER_URL = _variables["CI_SERVER_URL"] ?? `${CI_SERVER_PROTOCOL}://${CI_SERVER_FQDN}`;
     const CI_PROJECT_ROOT_NAMESPACE = gitData.remote.group.split("/")[0];
     const CI_PROJECT_NAMESPACE = gitData.remote.group;
@@ -37,7 +37,7 @@ export function init ({gitData, argv, envMatchedVariables}: PredefinedVariablesO
         CI_COMMIT_SHORT_SHA: gitData.commit.SHA.slice(0, 8), // Changes
         CI_COMMIT_SHA: gitData.commit.SHA,
         CI_PROJECT_NAME: gitData.remote.project,
-        CI_PROJECT_TITLE: `${camelCase(gitData.remote.project)}`,
+        CI_PROJECT_TITLE: camelCase(gitData.remote.project),
         CI_PROJECT_PATH: `${gitData.remote.group}/${gitData.remote.project}`,
         CI_PROJECT_PATH_SLUG: `${gitData.remote.group.replaceAll("/", "-")}-${gitData.remote.project}`.toLowerCase(),
         CI_PROJECT_ROOT_NAMESPACE: CI_PROJECT_ROOT_NAMESPACE,

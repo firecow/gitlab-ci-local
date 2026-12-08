@@ -47,7 +47,7 @@ test("network-host <service-job>", async () => {
             network: ["host"],
         }, writeStreams, jobs);
     } catch (e) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toBe(chalk`Cannot add service network alias with network mode 'host'`);
     }
 });
@@ -79,7 +79,7 @@ test("network-none <service-job>", async () => {
             network: ["none"],
         }, writeStreams, jobs);
     } catch (e) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toBe(chalk`Cannot add service network alias with network mode 'none'`);
     }
 });

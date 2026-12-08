@@ -19,7 +19,7 @@ test.concurrent("no-script <test-job>", async () => {
         }, writeStreams);
         expect(true).toBe(false);
     } catch (e) {
-        assert(e instanceof AssertionError, "e is not instanceof Error");
+        assert.ok(e instanceof AssertionError, "e is not instanceof Error");
         expect(e.message).toBe(chalk`{blueBright test-job} must have script specified`);
     }
 });

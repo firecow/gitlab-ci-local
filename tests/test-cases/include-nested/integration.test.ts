@@ -33,7 +33,7 @@ test("include-nested 151 nested include", async () => {
             preview: true,
         }, writeStreams);
     } catch (e: any) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toEqual(chalk`This GitLab CI configuration is invalid: Maximum of {blueBright 150} nested includes are allowed!. This limit can be increased with the --maximum-includes cli flags.`);
         return;
     }
@@ -59,7 +59,7 @@ test("include-nested 151 complex nested include", async () => {
             preview: true,
         }, writeStreams);
     } catch (e: any) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toEqual(chalk`This GitLab CI configuration is invalid: Maximum of {blueBright 150} nested includes are allowed!. This limit can be increased with the --maximum-includes cli flags.`);
         return;
     }
@@ -77,7 +77,7 @@ test("include-nested maximumIncludes args", async () => {
             preview: true,
         }, writeStreams);
     } catch (e: any) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toEqual(chalk`This GitLab CI configuration is invalid: Maximum of {blueBright 3} nested includes are allowed!. This limit can be increased with the --maximum-includes cli flags.`);
         return;
     }

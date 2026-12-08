@@ -33,7 +33,7 @@ test.concurrent("something/unknown-directory (non-existing dir)", async () => {
         }, writeStreams);
         expect(true).toBe(false);
     } catch (e) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toBe(chalk`${process.cwd()}/something/unknown-directory is not a directory`);
     }
 });
@@ -46,7 +46,7 @@ test.concurrent("docs (no .gitlab-ci.yml)", async () => {
         }, writeStreams);
         expect(true).toBe(false);
     } catch (e) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toBe(chalk`${process.cwd()}/docs/.gitlab-ci.yml could not be found`);
     }
 });

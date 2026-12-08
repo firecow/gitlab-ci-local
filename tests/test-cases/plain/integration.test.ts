@@ -49,12 +49,12 @@ test.concurrent("plain <notfound>", async () => {
         }, writeStreams);
         expect(true).toBe(false);
     } catch (e) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toBe(chalk`{blueBright notfound} could not be found`);
     }
 });
 
-test.concurrent("plain <build-job> --unset-variable ", async () => {
+test.concurrent("plain <build-job> --unset-variable", async () => {
     const writeStreams = new WriteStreamsMock();
     await handler({
         cwd: "tests/test-cases/plain",

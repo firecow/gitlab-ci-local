@@ -177,7 +177,7 @@ test.concurrent("parallel-matrix-environment - parser creates jobs with independ
     expect(env1).not.toBe(env3);
 
     // Each job should have its own environment name matching its CLUSTER variable
-    const envNames = matrixJobs.map(job => job.environment?.name).sort();
+    const envNames = matrixJobs.map(job => job.environment?.name ?? "").toSorted((a, b) => a.localeCompare(b));
     expect(envNames).toEqual(["cluster-a", "cluster-b", "cluster-c"]);
 
     // Verify each job's environment name matches its matrix variable

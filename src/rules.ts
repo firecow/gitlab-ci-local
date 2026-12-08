@@ -17,7 +17,7 @@ type RuleResultOpt = {
     variables: {[key: string]: string};
 };
 
-export function getRulesResult (opt: RuleResultOpt, gitData: GitData, jobWhen: string = "on_success", jobAllowFailure: boolean | {exit_codes: number | number[]} | undefined = undefined): {when: string; allowFailure: boolean | {exit_codes: number | number[]}; variables?: {[name: string]: string}; needs?: Need[]} {
+export function getRulesResult (opt: RuleResultOpt, gitData: GitData, jobWhen: string = "on_success", jobAllowFailure?: boolean | {exit_codes: number | number[]}): {when: string; allowFailure: boolean | {exit_codes: number | number[]}; variables?: {[name: string]: string}; needs?: Need[]} {
     let when = "never";
     const {evaluateRuleChanges: shouldEvaluateRuleChanges} = opt.argv;
 
@@ -31,7 +31,7 @@ export function getRulesResult (opt: RuleResultOpt, gitData: GitData, jobWhen: s
         if (!evaluateRuleExist(opt.cwd, rule.exists)) continue;
         if (shouldEvaluateRuleChanges && !evaluateRuleChanges(gitData.branches.default, rule.changes, opt.cwd)) continue;
 
-        when = rule.when ? rule.when : jobWhen;
+        when = rule.when ?? jobWhen;
         allowFailure = rule.allow_failure ?? allowFailure;
         ruleVariable = rule.variables;
         ruleNeeds = rule.needs?.map((n: any) => needsComplex(n));
@@ -44,8 +44,8 @@ export function getRulesResult (opt: RuleResultOpt, gitData: GitData, jobWhen: s
 
 export function evaluateRuleIf (ruleIf: string | undefined, envs: {[key: string]: string}): boolean {
     if (ruleIf === undefined) return true;
-    assert(typeof ruleIf === "string", chalk`This GitLab CI configuration is invalid: {blueBright rules:if} must be a string, but got {red ${JSON.stringify(ruleIf)}}`);
-    assert(!/\$\{\w+\}/.test(ruleIf), chalk`rules:rule if invalid expression syntax: {blueBright ${ruleIf}}\nuse {green $VAR} not {red \${VAR\}} in rules:if`);
+    assert.ok(typeof ruleIf === "string", chalk`This GitLab CI configuration is invalid: {blueBright rules:if} must be a string, but got {red ${JSON.stringify(ruleIf)}}`);
+    assert.ok(!/\$\{\w+\}/.test(ruleIf), chalk`rules:rule if invalid expression syntax: {blueBright ${ruleIf}}\nuse {green $VAR} not {red \${VAR\}} in rules:if`);
     let evalStr = ruleIf;
 
     const flagsToBinary = (flags: string): number => {
@@ -102,7 +102,7 @@ export function evaluateRuleIf (ruleIf: string | undefined, envs: {[key: string]
             `    - if: '${expandedEvalStr}'`,
             "as rhs contains unescaped quote",
         ];
-        assert(!containsNonEscapedSlash, assertMsg.join("\n"));
+        assert.ok(!containsNonEscapedSlash, assertMsg.join("\n"));
         const flagsBinary = flagsToBinary(flags);
         return `.matchRE2JS(RE2JS.compile(${_rhs}, ${flagsBinary})) ${_operator} null${remainingTokens}`;
     });
@@ -135,7 +135,7 @@ export function evaluateRuleIf (ruleIf: string | undefined, envs: {[key: string]
         }
 
         const regex = /\/(?<pattern>.*)\/(?<flags>[igmsuy]*)/;
-        const _rhs = rhs.replace(regex, (_: string, pattern: string, flags: string) => {
+        const _rhs = rhs.replace(regex, (_match: string, pattern: string, flags: string) => {
             const flagsBinary = flagsToBinary(flags);
             const escapedPattern = JSON.stringify(pattern);
             return `RE2JS.compile(${escapedPattern}, ${flagsBinary})`;
@@ -161,10 +161,10 @@ export function evaluateRuleIf (ruleIf: string | undefined, envs: {[key: string]
             `    - if: '${expandedEvalStr}'`,
             "as",
             "```javascript",
-            `${evalStr}`,
+            (evalStr),
             "```",
         ];
-        assert(false, assertMsg.join("\n"));
+        assert.ok(false, assertMsg.join("\n"));
     }
     return Boolean(res);
 }
@@ -176,7 +176,7 @@ function evaluateRuleExist (cwd: string, ruleExists: string[] | {paths: string[]
     if (!Array.isArray(ruleExists)) ruleExists = ruleExists.paths;
 
     for (const pattern of ruleExists) {
-        if (pattern == "") {
+        if (pattern === "") {
             continue;
         }
         if (globbySync(pattern, {dot: true, cwd}).length > 0) {

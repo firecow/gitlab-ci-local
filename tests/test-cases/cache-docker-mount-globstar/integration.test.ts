@@ -25,7 +25,7 @@ test.concurrent("cache-docker-mount-globstar <consume-cache> --needs", async () 
         }, writeStreams);
         expect(true).toBe(false);
     } catch (e) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toBe(chalk`{blue produce-cache} cannot have * in cache paths, when --mount-cache is enabled`);
     }
 });

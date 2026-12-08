@@ -58,10 +58,10 @@ export class WriteStreamsMock extends AbstractWriteStreams {
     }
 
     flush (): void {
-        if (this.currentStdout.length != 0) {
+        if (this.currentStdout.length > 0) {
             this.stdout("\n");
         }
-        if (this.currentStderr.length != 0) {
+        if (this.currentStderr.length > 0) {
             this.stderr("\n");
         }
     }

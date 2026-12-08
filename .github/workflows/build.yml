@@ -51,7 +51,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
 
-  eslint:
+  oxlint:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1
@@ -69,7 +69,7 @@ jobs:
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
-      - run: bunx depcheck --ignores depcheck,@types/bun,@types/bun-types,vitest,@vitest/coverage-v8
+      - run: bunx depcheck --ignores depcheck,@types/bun,@types/bun-types,vitest,@vitest/coverage-v8,@stylistic/eslint-plugin
 
   test:
     runs-on: ubuntu-24.04

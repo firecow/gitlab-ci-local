@@ -71,7 +71,7 @@ export function needsContainMatrixExpressions (needs: Need[]): boolean {
 function substituteMatrixExpr (value: unknown, consumerVars: MatrixVariables, jobName: string): unknown {
     if (Array.isArray(value)) return value.map(v => substituteMatrixExpr(v, consumerVars, jobName));
     if (typeof value !== "string") return value;
-    return value.replace(MATRIX_EXPR_RE, (_, key) => {
+    return value.replaceAll(MATRIX_EXPR_RE, (_, key) => {
         if (!(key in consumerVars)) {
             // Wording mirrors upstream gitlab-org/gitlab's MatrixInterpolator error
             // ("'X' does not exist in matrix configuration") so log greps line up.
@@ -102,12 +102,12 @@ export function resolveNeedsMatrixExpressions (needs: Need[], consumerVars: Matr
 
 export function matrixVariablesList (jobData: any, jobName: string): {[key: string]: string}[] | null[] {
     if (isPlainParallel(jobData)) {
-        return new Array(jobData.parallel).fill(null);
+        return Array.from({length: jobData.parallel}, () => null);
     }
     if (jobData?.parallel?.matrix == null) {
         return [null];
     }
-    assert(Array.isArray(jobData.parallel.matrix), `${jobName} parallel.matrix is not an array`);
+    assert.ok(Array.isArray(jobData.parallel.matrix), `${jobName} parallel.matrix is not an array`);
 
     const matrixVariables: {[key: string]: string}[] = [];
 
@@ -135,8 +135,7 @@ export function matrixVariablesList (jobData: any, jobName: string): {[key: stri
 
             for (const clone of innerClone) {
                 for (const v of values) {
-                    const matrixVariable: {[key: string]: string} = {...clone};
-                    matrixVariable[key] = v;
+                    const matrixVariable: {[key: string]: string} = {...clone, [key]: v};
                     inner.push(matrixVariable);
                 }
             }

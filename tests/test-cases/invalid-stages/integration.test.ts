@@ -18,7 +18,7 @@ test.concurrent("invalid-stages", async () => {
         }, writeStreams);
         expect(true).toBe(false);
     } catch (e) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toBe(chalk`{yellow stages:} must be an array`);
     }
 });

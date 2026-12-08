@@ -64,7 +64,7 @@ test.concurrent("include-local invalid config (directory traversal)", async () =
             stateDir: ".gitlab-ci-local-include-local-invalid-config-directory-traversal",
         }, writeStreams);
     } catch (e: any) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toEqual("`../include-local/.gitlab-ci.yml` for include:local is invalid. Gitlab does not support directory traversal.");
         return;
     }
@@ -80,7 +80,7 @@ test.concurrent("include-local invalid config (relative path)", async () => {
             stateDir: ".gitlab-ci-local-include-local-invalid-config-relative-path",
         }, writeStreams);
     } catch (e: any) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toEqual("`./.gitlab-ci.yml` for include:local is invalid. Gitlab does not support relative path (ie. cannot start with `./`).");
         return;
     }

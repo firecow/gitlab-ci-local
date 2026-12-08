@@ -81,7 +81,7 @@ job:
                 preview: true,
             }, writeStreams);
         } catch (e: any) {
-            assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+            assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
             expect(e.message).toContain(chalk`${tmpDir}/.gitlab-ci.yml could not be found`);
         }
     });
@@ -97,7 +97,7 @@ job:
                 preview: true,
             }, writeStreams);
         } catch (e: any) {
-            assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+            assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
             expect(e.message).toEqual(chalk`${originalDir}/${currentRelativeDir}/.gitlab-ci.yml could not be found`);
         }
     });
@@ -113,7 +113,7 @@ job:
                 preview: true,
             }, writeStreams);
         } catch (e: any) {
-            assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+            assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
             expect(e.message).toEqual(chalk`${originalDir}/${currentRelativeDir}/.gitlab-ci.yml could not be found`);
         }
     });

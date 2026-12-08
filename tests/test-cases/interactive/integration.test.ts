@@ -32,7 +32,7 @@ test.concurrent("interactive <fake-shell-job> --no-shell-executor-no-image", asy
         }, writeStreams);
         expect(true).toBe(false);
     } catch (e) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
+        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
         expect(e.message).toEqual(chalk`{blueBright fake-shell-job} @Interactive decorator cannot be used with --no-shell-executor-no-image`);
     }
 });
