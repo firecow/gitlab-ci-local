@@ -217,12 +217,21 @@ job1 > should support variable expansion [1.27.4]
 
 test.concurrent("services <unnamed services should be ignored>", async () => {
     const writeStreams = new WriteStreamsMock();
-    await expect(handler({
+    await handler({
         cwd: "tests/test-cases/services",
         file: ".gitlab-ci-3.yml",
         noColor: true,
         stateDir: ".gitlab-ci-local-unnamed",
-    }, writeStreams)).resolves.toBeUndefined();
+    }, writeStreams);
+
+    expect(writeStreams.stdoutLines).toEqual([
+        "job1 starting shell (test)",
+        "job1 $ echo \"I should run normally\"",
+        "job1 > I should run normally",
+        expect.stringMatching(/^job1 finished in /),
+        "",
+        " PASS  job1",
+    ]);
 });
 
 test.concurrent("services <registry-port>", async () => {
