@@ -49,7 +49,30 @@ const reportJob = (overrides: any = {}): Job => ({
     cacheRestored: false,
     trigger: undefined,
     ...overrides,
-} as unknown as Job);
+});
+
+const reportJobEntry = (overrides: any = {}) => {
+    const safeJobName = overrides.safeJobName ?? overrides.name ?? "my-job";
+    return {
+        baseName: "my-job",
+        matrixVariables: null,
+        stage: "test",
+        status: "success",
+        allowFailure: false,
+        when: "on_success",
+        started: true,
+        prescriptsExitCode: 0,
+        afterScriptsExitCode: 0,
+        coverage: null,
+        durationMs: 1500,
+        logPath: `.gitlab-ci-local/output/${safeJobName}.log`,
+        services: [],
+        servicesLogPaths: [],
+        artifacts: [],
+        cached: false,
+        ...overrides,
+    };
+};
 
 test.concurrent("buildReport job entry shape", () => {
     const report = buildReport({
@@ -68,29 +91,6 @@ test.concurrent("buildReport job entry shape", () => {
             reportJob({name: "trigger-job", safeJobName: "trigger-job", trigger: {include: "child.yml"}}),
         ],
     });
-
-    const reportJobEntry = (overrides: any = {}) => {
-        const safeJobName = overrides.safeJobName ?? overrides.name ?? "my-job";
-        return {
-            baseName: "my-job",
-            matrixVariables: null,
-            stage: "test",
-            status: "success",
-            allowFailure: false,
-            when: "on_success",
-            started: true,
-            prescriptsExitCode: 0,
-            afterScriptsExitCode: 0,
-            coverage: null,
-            durationMs: 1500,
-            logPath: `.gitlab-ci-local/output/${safeJobName}.log`,
-            services: [],
-            servicesLogPaths: [],
-            artifacts: [],
-            cached: false,
-            ...overrides,
-        };
-    };
 
     expect(report).toEqual({
         schemaVersion: 1,

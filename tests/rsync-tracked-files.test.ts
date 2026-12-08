@@ -69,7 +69,7 @@ describe("rsyncTrackedFiles", () => {
             rsyncTrackedFiles(cwd, stateDir, ignoresFile, "job-b"),
         ]);
 
-        expect(intervals.map(i => i.target).sort()).toEqual(["job-a", "job-b"]);
+        expect(intervals.map(i => i.target).toSorted()).toEqual(["job-a", "job-b"]);
         expect(overlaps(intervals[0], intervals[1])).toBe(true);
 
         expect(await fs.pathExists(`${cwd}/${stateDir}/builds/job-a/src/file49.txt`)).toBe(true);

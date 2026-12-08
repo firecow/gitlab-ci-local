@@ -50,13 +50,16 @@ test("report-json <full pipeline>", async () => {
         expect(job.cached).toBe(false);
         const leftoverTmpFiles = fs.readdirSync(path.dirname(reportPath)).filter((f) => f.includes(".tmp"));
         expect(leftoverTmpFiles).toEqual([]);
-        if (job.started) {
-            expect(job.durationMs).toBeGreaterThanOrEqual(0);
-            expect(fs.existsSync(path.resolve(cwd, job.logPath))).toBe(true);
-        } else {
-            expect(job.durationMs).toBeNull();
-            expect(job.logPath).toBeNull();
-        }
+    }
+
+    for (const job of report.jobs.filter((j: any) => j.started)) {
+        expect(job.durationMs).toBeGreaterThanOrEqual(0);
+        expect(fs.existsSync(path.resolve(cwd, job.logPath))).toBe(true);
+    }
+
+    for (const job of report.jobs.filter((j: any) => !j.started)) {
+        expect(job.durationMs).toBeNull();
+        expect(job.logPath).toBeNull();
     }
 
     const successJob = report.jobs.find((j: any) => j.name === "success-job");

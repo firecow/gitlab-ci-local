@@ -26,7 +26,7 @@ export class Executor {
     static getStartCandidates (jobs: ReadonlyArray<Job>, stages: readonly string[], potentialStarters: readonly Job[], manuals: string[]) {
         const startCandidates = [];
 
-        for (const job of [...new Set<Job>(potentialStarters)]) {
+        for (const job of new Set<Job>(potentialStarters)) {
             if (job.started) continue;
 
             const jobsToWaitFor = Executor.getPastToWaitFor(jobs, stages, job, manuals);
@@ -53,7 +53,7 @@ export class Executor {
             if (j.allowFailure) {
                 return false;
             }
-            return (j.preScriptsExitCode ? j.preScriptsExitCode : 0) > 0;
+            return (j.preScriptsExitCode ?? 0) > 0;
         });
         return failJobs.length > 0;
     }
@@ -73,7 +73,7 @@ export class Executor {
 
         while (waitForLoopArray.length > 0) {
             const loopJob = waitForLoopArray.pop();
-            assert(loopJob != null, "Job not found in getPastToWaitFor, should be impossible!");
+            assert.ok(loopJob != null, "Job not found in getPastToWaitFor, should be impossible!");
             if (loopJob.needs) {
                 const neededToWaitFor = this.getNeededToWaitFor(jobs, manuals, loopJob);
                 waitForLoopArray.push(...neededToWaitFor);
@@ -83,28 +83,28 @@ export class Executor {
                 waitForLoopArray = waitForLoopArray.filter(j => j.when !== "never");
                 waitForLoopArray = waitForLoopArray.filter(j => j.when !== "manual" || manuals.includes(j.name));
             }
-            waitForLoopArray.forEach(j => jobsToWaitForSet.add(j));
+            for (const j of waitForLoopArray) jobsToWaitForSet.add(j);
         }
         return [...jobsToWaitForSet];
     }
 
     static getNeededToWaitFor (jobs: ReadonlyArray<Job>, manuals: string[], job: Job) {
         const toWaitFor = [];
-        assert(job.needs != null, chalk`${job.name}.needs cannot be null in getNeededToWaitFor`);
+        assert.ok(job.needs != null, chalk`${job.name}.needs cannot be null in getNeededToWaitFor`);
         for (const need of job.needs) {
             let baseJobs = jobs.filter(j => j.baseName === need.job);
             if (need.parallel?.matrix && baseJobs.length > 0) {
-                assert(!baseJobs.every(j => j.matrixVariables == null), chalk`{blueBright ${job.name}} uses needs.parallel.matrix targeting {blueBright ${need.job}}, but {blueBright ${need.job}} has no parallel:matrix configuration`);
+                assert.ok(!baseJobs.every(j => j.matrixVariables == null), chalk`{blueBright ${job.name}} uses needs.parallel.matrix targeting {blueBright ${need.job}}, but {blueBright ${need.job}} has no parallel:matrix configuration`);
                 baseJobs = baseJobs.filter(j => matrixSelectorMatches(j.matrixVariables, need.parallel!.matrix));
-                assert(baseJobs.length > 0 || need.optional, chalk`{blueBright ${job.name}} needs.parallel.matrix selector for {blueBright ${need.job}} matched zero permutations`);
+                assert.ok(baseJobs.length > 0 || need.optional, chalk`{blueBright ${job.name}} needs.parallel.matrix selector for {blueBright ${need.job}} matched zero permutations`);
             }
             for (const j of baseJobs) {
                 if (j.when === "never" && need.optional) {
                     continue;
                 }
-                assert(j.when !== "never", chalk`{blueBright ${j.name}} is when:never, but its needed by {blueBright ${job.name}}`);
-                assert(j.when !== "manual" || manuals.includes(j.name), chalk`{blueBright ${j.name}} is when:manual, its needed by {blueBright ${job.name}}, and not specified in --manual`);
-                assert(job.name !== j.name, chalk`This GitLab CI configuration is invalid: The pipeline has circular dependencies: self-dependency: {blueBright ${need.job}}.`);
+                assert.ok(j.when !== "never", chalk`{blueBright ${j.name}} is when:never, but its needed by {blueBright ${job.name}}`);
+                assert.ok(j.when !== "manual" || manuals.includes(j.name), chalk`{blueBright ${j.name}} is when:manual, its needed by {blueBright ${job.name}}, and not specified in --manual`);
+                assert.ok(job.name !== j.name, chalk`This GitLab CI configuration is invalid: The pipeline has circular dependencies: self-dependency: {blueBright ${need.job}}.`);
                 toWaitFor.push(j);
             }
         }

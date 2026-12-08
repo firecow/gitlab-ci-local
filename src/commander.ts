@@ -62,7 +62,7 @@ export class Commander {
         const potentialStarters: Job[] = [];
         const jobSet = needs ? new Set(jobs) : new Set<Job>();
         jobArgs.forEach(jobArgName => {
-            const baseJobs = jobs.filter(j => j.baseName == jobArgName || j.name === jobArgName);
+            const baseJobs = jobs.filter(j => j.baseName === jobArgName || j.name === jobArgName);
             for (const b of baseJobs) {
                 jobSet.add(b);
                 if (needs) {
@@ -139,7 +139,7 @@ export class Commander {
             }
         }
 
-        if (preScripts.successful.length !== 0) {
+        if (preScripts.successful.length > 0) {
             preScripts.successful.sort((a, b) => stages.indexOf(a.stage) - stages.indexOf(b.stage));
             preScripts.successful.forEach(({argv, coveragePercent, name, prettyDuration}) => {
                 let prefix = "";
@@ -154,20 +154,20 @@ export class Commander {
             });
         }
 
-        if (preScripts.warned.length !== 0) {
+        if (preScripts.warned.length > 0) {
             preScripts.warned.sort((a, b) => stages.indexOf(a.stage) - stages.indexOf(b.stage));
             const outputLogs = await Promise.all(preScripts.warned.map(({name}) => fs.readFile(`${cwd}/${stateDir}/output/${safeDockerString(name)}.log`, "utf8")));
             for (const [index, {name, prettyDuration}] of preScripts.warned.entries()) {
                 const namePad = name.padEnd(jobNamePad);
                 writeStreams.stdout(chalk`{black.bgYellowBright  WARN }${renderDuration(prettyDuration)} {blueBright ${namePad}}  pre_script\n`);
                 // eslint-disable-next-line no-control-regex
-                for (const line of outputLogs[index].split(/\r?\n/).filter(j => !j.replaceAll(/\x1b\[[\d;]*m/g, "").startsWith("$ ")).filter(j => j !== "").slice(-3)) {
+                for (const line of outputLogs[index].split(/\r?\n/).filter(j => !j.replaceAll(/\u001B\[[\d;]*m/g, "").startsWith("$ ")).filter(j => j !== "").slice(-3)) {
                     writeStreams.stdout(chalk`  {yellow >} ${line}\n`);
                 }
             }
         }
 
-        if (afterScripts.warned.length !== 0) {
+        if (afterScripts.warned.length > 0) {
             afterScripts.warned.sort((a, b) => stages.indexOf(a.stage) - stages.indexOf(b.stage));
             afterScripts.warned.forEach(({name, prettyDuration}) => {
                 const namePad = name.padEnd(jobNamePad);
@@ -175,14 +175,14 @@ export class Commander {
             });
         }
 
-        if (preScripts.failed.length !== 0) {
+        if (preScripts.failed.length > 0) {
             preScripts.failed.sort((a, b) => stages.indexOf(a.stage) - stages.indexOf(b.stage));
             const outputLogs = await Promise.all(preScripts.failed.map(({name}) => fs.readFile(`${cwd}/${stateDir}/output/${safeDockerString(name)}.log`, "utf8")));
             for (const [index, {name, prettyDuration}] of preScripts.failed.entries()) {
                 const namePad = name.padEnd(jobNamePad);
                 writeStreams.stdout(chalk`{black.bgRed  FAIL }${renderDuration(prettyDuration)} {blueBright ${namePad}}\n`);
                 // eslint-disable-next-line no-control-regex
-                for (const line of outputLogs[index].split(/\r?\n/).filter(j => !j.replaceAll(/\x1b\[[\d;]*m/g, "").startsWith("$ ")).filter(j => j !== "").slice(-3)) {
+                for (const line of outputLogs[index].split(/\r?\n/).filter(j => !j.replaceAll(/\u001B\[[\d;]*m/g, "").startsWith("$ ")).filter(j => j !== "").slice(-3)) {
                     writeStreams.stdout(chalk`  {red >} ${line}\n`);
                 }
             }
@@ -215,16 +215,16 @@ export class Commander {
         });
 
         let whenPadEnd = 4;
-        jobs.forEach(j => whenPadEnd = Math.max(j.when.length, whenPadEnd));
+        for (const j of jobs) whenPadEnd = Math.max(j.when.length, whenPadEnd);
 
         let stagePadEnd = 5;
-        stages.forEach(s => stagePadEnd = Math.max(s.length, stagePadEnd));
+        for (const s of stages) stagePadEnd = Math.max(s.length, stagePadEnd);
 
         let descriptionPadEnd = 11;
-        jobs.forEach(j => descriptionPadEnd = Math.max(j.description.length, descriptionPadEnd));
+        for (const j of jobs) descriptionPadEnd = Math.max(j.description.length, descriptionPadEnd);
 
         let environmentPadEnd = 11;
-        jobs.forEach(j => environmentPadEnd = Math.max((j.environment?.name ?? "").length, environmentPadEnd));
+        for (const j of jobs) environmentPadEnd = Math.max((j.environment?.name ?? "").length, environmentPadEnd);
 
         const jobNamePad = parser.jobNamePad;
 
@@ -248,7 +248,7 @@ export class Commander {
             writeStreams.stdout(`${jobLine}\n`);
         };
 
-        jobs.forEach((job) => renderLine(job));
+        jobs.forEach((job) => { renderLine(job); });
     }
 
     static runJson (parser: Parser, writeStreams: WriteStreams) {

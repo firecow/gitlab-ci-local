@@ -3,7 +3,6 @@ import * as dotenv from "dotenv";
 import fs from "fs-extra";
 import {Readable} from "node:stream";
 import {StringDecoder} from "node:string_decoder";
-import "./global.js";
 import {RE2JS} from "re2js";
 import {Shell, safeBashString} from "./shell.js";
 import {expandText, expandVariables} from "./expand.js";
@@ -24,6 +23,7 @@ import * as yaml from "js-yaml";
 import {Parser} from "./parser.js";
 import {resolveIncludeLocal, validateIncludeLocal} from "./parser-includes.js";
 import {globbySync} from "globby";
+import {matchAllRE2JS} from "./re2js-match.js";
 import terminalLink from "terminal-link";
 import * as crypto from "node:crypto";
 import * as path from "node:path";
@@ -90,6 +90,20 @@ export type JobRule = {
     allow_failure?: boolean;
     variables?: {[name: string]: string};
     needs?: any[];
+};
+
+const onLines = (readable: Readable, onLine: (line: string) => void) => {
+    const decoder = new StringDecoder("utf8");
+    let rest = "";
+    readable.on("data", (chunk: Buffer) => {
+        const lines = (rest + decoder.write(chunk)).split(/\r?\n/);
+        rest = lines.pop() ?? "";
+        lines.forEach(onLine);
+    });
+    readable.on("end", () => {
+        rest += decoder.end();
+        if (rest) onLine(rest);
+    });
 };
 
 export class Job {
@@ -169,11 +183,11 @@ export class Job {
         this.inherit = {};
         this.inherit.variables = this.jobData.inherit?.variables ?? true;
 
-        this.when = jobData.when || "on_success";
-        this.exists = jobData.exists || [];
+        this.when = jobData.when ?? "on_success";
+        this.exists = jobData.exists ?? [];
         this.allowFailure = jobData.allow_failure ?? false;
-        this.dependencies = jobData.dependencies || null;
-        this.rules = jobData.rules || null;
+        this.dependencies = jobData.dependencies ?? null;
+        this.rules = jobData.rules ?? null;
         if (typeof jobData.environment === "string") {
             this.environment = {name: jobData.environment, url: null, deployment_tier: null, action: null};
         } else if (jobData.environment) {
@@ -197,7 +211,7 @@ export class Job {
                     return;
                 }
 
-                changes.forEach((change, changeIdx, changes) => {
+                changes.forEach((change, changeIdx) => {
                     changes[changeIdx] = expandText(change, expanded);
                 });
                 rules[ruleIdx].changes = changes;
@@ -211,7 +225,7 @@ export class Job {
                 if (!exists) {
                     return;
                 }
-                exists.forEach((exist, existId, exists) => {
+                exists.forEach((exist, existId) => {
                     exists[existId] = expandText(exist, expanded);
                 });
             });
@@ -257,9 +271,9 @@ export class Job {
             this._variables = {...this._variables, GCL_PROJECT_DIR_ON_HOST: cwd};
         }
 
-        assert(this.scripts || this.trigger, chalk`{blueBright ${this.name}} must have script specified`);
+        assert.ok(this.scripts || this.trigger, chalk`{blueBright ${this.name}} must have script specified`);
 
-        assert(!(this.interactive && !this.argv.shellExecutorNoImage), chalk`${this.formattedJobName} @Interactive decorator cannot be used with --no-shell-executor-no-image`);
+        assert.ok(!(this.interactive && !this.argv.shellExecutorNoImage), chalk`${this.formattedJobName} @Interactive decorator cannot be used with --no-shell-executor-no-image`);
 
         if (this.interactive && (this.when !== "manual" || this.imageName(this._variables) !== null)) {
             throw new AssertionError({message: `${this.formattedJobName} @Interactive decorator cannot have image: and must be when:manual`});
@@ -272,24 +286,24 @@ export class Job {
         const expanded = expandVariables(this._variables);
         for (const [i, c] of Object.entries<any>(this.cache)) {
             c.policy = expandText(c.policy, expanded);
-            assert(["pull", "push", "pull-push"].includes(c.policy), chalk`{blue ${this.name}} cache[${i}].policy is not 'pull', 'push' or 'pull-push'`);
-            assert(["on_success", "on_failure", "always"].includes(c.when), chalk`{blue ${this.name}} cache[${i}].when is not 'on_success', 'on_failure' or 'always'`);
-            assert(Array.isArray(c.paths), chalk`{blue ${this.name}} cache[${i}].paths must be array`);
+            assert.ok(["pull", "push", "pull-push"].includes(c.policy), chalk`{blue ${this.name}} cache[${i}].policy is not 'pull', 'push' or 'pull-push'`);
+            assert.ok(["on_success", "on_failure", "always"].includes(c.when), chalk`{blue ${this.name}} cache[${i}].when is not 'on_success', 'on_failure' or 'always'`);
+            assert.ok(Array.isArray(c.paths), chalk`{blue ${this.name}} cache[${i}].paths must be array`);
         }
 
         for (const [i, s] of Object.entries<any>(this.services)) {
-            assert(s.name, chalk`{blue ${this.name}} services[${i}].name is undefined`);
-            assert(!s.command || Array.isArray(s.command), chalk`{blue ${this.name}} services[${i}].command must be an array`);
-            assert(!s.entrypoint || Array.isArray(s.entrypoint), chalk`{blue ${this.name}} services[${i}].entrypoint must be an array`);
+            assert.ok(s.name, chalk`{blue ${this.name}} services[${i}].name is undefined`);
+            assert.ok(!s.command || Array.isArray(s.command), chalk`{blue ${this.name}} services[${i}].command must be an array`);
+            assert.ok(!s.entrypoint || Array.isArray(s.entrypoint), chalk`{blue ${this.name}} services[${i}].entrypoint must be an array`);
         }
 
-        assert(!this.artifacts?.paths || Array.isArray(this.artifacts.paths), chalk`{blue ${this.name}} artifacts.paths must be an array`);
+        assert.ok(!this.artifacts?.paths || Array.isArray(this.artifacts.paths), chalk`{blue ${this.name}} artifacts.paths must be an array`);
 
         if (this.imageName(this._variables) && argv.mountCache) {
             for (const c of this.cache) {
                 c.paths.forEach((p) => {
-                    const path = expandText(p, expanded);
-                    assert(!path.includes("*"), chalk`{blue ${this.name}} cannot have * in cache paths, when --mount-cache is enabled`);
+                    const cachePath = expandText(p, expanded);
+                    assert.ok(!cachePath.includes("*"), chalk`{blue ${this.name}} cannot have * in cache paths, when --mount-cache is enabled`);
                 });
             }
         }
@@ -303,7 +317,7 @@ export class Job {
         const userDefinedVariablesKeys = Object.keys(userDefinedVariables);
 
         const overridingOfPredefinedVariables = userDefinedVariablesKeys.filter(ele => predefinedVariablesKeys.includes(ele) && !whiteListedPredefinedVariablesKeys.includes(ele));
-        if (overridingOfPredefinedVariables.length == 0) {
+        if (overridingOfPredefinedVariables.length === 0) {
             return;
         }
 
@@ -344,9 +358,9 @@ If you know what you're doing and would like to suppress this warning, use one o
         predefinedVariables["CI_JOB_ID"] = `${this.jobId}`;
         predefinedVariables["CI_PIPELINE_ID"] = `${this.pipelineIid + 1000}`;
         predefinedVariables["CI_PIPELINE_IID"] = `${this.pipelineIid}`;
-        predefinedVariables["CI_JOB_NAME"] = `${this.name}`;
-        predefinedVariables["CI_JOB_NAME_SLUG"] = `${this.name.replaceAll(/[^a-z\d]+/ig, "-").replace(/^-/, "").slice(0, 63).replace(/-$/, "").toLowerCase()}`;
-        predefinedVariables["CI_JOB_STAGE"] = `${this.stage}`;
+        predefinedVariables["CI_JOB_NAME"] = this.name;
+        predefinedVariables["CI_JOB_NAME_SLUG"] = this.name.replaceAll(/[^a-z\d]+/ig, "-").replace(/^-/, "").slice(0, 63).replace(/-$/, "").toLowerCase();
+        predefinedVariables["CI_JOB_STAGE"] = this.stage;
         predefinedVariables["CI_BUILDS_DIR"] = ciBuildsDir;
         predefinedVariables["CI_PROJECT_DIR"] = this.ciProjectDir;
         predefinedVariables["CI_JOB_URL"] = `${predefinedVariables["CI_SERVER_URL"]}/${gitData.remote.group}/${gitData.remote.project}/-/jobs/${this.jobId}`; // Changes on rerun.
@@ -419,7 +433,7 @@ If you know what you're doing and would like to suppress this warning, use one o
 
     get jobStatus () {
         if (this.preScriptsExitCode == null) return "pending";
-        if (this.preScriptsExitCode == 0) return "success";
+        if (this.preScriptsExitCode === 0) return "success";
 
         let allowedExitCodes = [0];
         const allowFailure = this.allowFailure;
@@ -506,7 +520,7 @@ If you know what you're doing and would like to suppress this warning, use one o
         for (const service of Object.values<any>(this.jobData["services"])) {
             const expanded = expandVariables({...this._variables, ...this._dotenvVariables, ...service["variables"]});
             let serviceName = expandText(service["name"], expanded);
-            if (serviceName == "") continue;
+            if (serviceName === "") continue;
             serviceName = serviceName.includes(":") ? serviceName : `${serviceName}:latest`;
             services.push({
                 name: serviceName,
@@ -520,16 +534,16 @@ If you know what you're doing and would like to suppress this warning, use one o
     }
 
     set ciProjectDir (ciProjectDir: string) {
-        assert(this._ciProjectDir == null, "this._ciProjectDir can only be set once");
+        assert.ok(this._ciProjectDir == null, "this._ciProjectDir can only be set once");
         this._ciProjectDir = ciProjectDir;
     }
     get ciProjectDir () {
-        assert(this._ciProjectDir, "attempted to access this._ciProjectDir before it is initialized");
+        assert.ok(this._ciProjectDir, "attempted to access this._ciProjectDir before it is initialized");
         return this._ciProjectDir;
     }
 
     set jobNamePad (jobNamePad: number) {
-        assert(this._jobNamePad == null, "this._jobNamePad can only be set once");
+        assert.ok(this._jobNamePad == null, "this._jobNamePad can only be set once");
         this._jobNamePad = jobNamePad;
     }
 
@@ -542,20 +556,20 @@ If you know what you're doing and would like to suppress this warning, use one o
     }
 
     set producers (producers: {name: string; dotenv: string | null}[] | null) {
-        assert(this._producers == null, "this._producers can only be set once");
+        assert.ok(this._producers == null, "this._producers can only be set once");
         this._producers = producers;
     }
 
     get stage (): string {
-        return this.jobData["stage"] || "test";
+        return this.jobData["stage"] ?? "test";
     }
 
     get interactive (): boolean {
-        return this.jobData["gclInteractive"] || false;
+        return this.jobData["gclInteractive"] ?? false;
     }
 
     get injectSSHAgent (): boolean {
-        return this.jobData["gclInjectSSHAgent"] || false;
+        return this.jobData["gclInjectSSHAgent"] ?? false;
     }
 
     get description (): string {
@@ -571,7 +585,7 @@ If you know what you're doing and would like to suppress this warning, use one o
     }
 
     get cache (): Cache[] {
-        return this.jobData["cache"] || [];
+        return this.jobData["cache"] ?? [];
     }
 
     public async getUniqueCacheName (cwd: string, expanded: {[key: string]: string}, cacheIndex: number) {
@@ -595,11 +609,11 @@ If you know what you're doing and would like to suppress this warning, use one o
         }
 
         const files = key["files"].map((f: string) => {
-            let path = expandText(f, expanded);
-            if (path.startsWith(`${this.ciProjectDir}/`)) {
-                path = path.slice(`${this.ciProjectDir}/`.length);
+            let filePath = expandText(f, expanded);
+            if (filePath.startsWith(`${this.ciProjectDir}/`)) {
+                filePath = filePath.slice(`${this.ciProjectDir}/`.length);
             }
-            return `${cwd}/${path}`;
+            return `${cwd}/${filePath}`;
         });
         const checksums = await Promise.all(files.map(async (file: string) => {
             if (! fs.pathExistsSync(file)) return path.relative(cwd, file); // must use relative path here, so that checksum can be deterministic when running the unit tests
@@ -609,12 +623,12 @@ If you know what you're doing and would like to suppress this warning, use one o
     }
 
     get beforeScripts (): string[] {
-        const beforeScripts = this.jobData["before_script"] || [];
+        const beforeScripts = this.jobData["before_script"] ?? [];
         return typeof beforeScripts === "string" ? [beforeScripts] : beforeScripts;
     }
 
     get afterScripts (): string[] {
-        const afterScripts = this.jobData["after_script"] || [];
+        const afterScripts = this.jobData["after_script"] ?? [];
         return typeof afterScripts === "string" ? [afterScripts] : afterScripts;
     }
 
@@ -719,8 +733,8 @@ If you know what you're doing and would like to suppress this warning, use one o
 
             this._containerVolumeNames.push(buildVolumeName, tmpVolumeName);
             const volumeCreatePromises = [
-                Shell.spawn([this.argv.containerExecutable, "volume", "create", `${buildVolumeName}`], argv.cwd),
-                Shell.spawn([this.argv.containerExecutable, "volume", "create", `${tmpVolumeName}`], argv.cwd),
+                Shell.spawn([this.argv.containerExecutable, "volume", "create", (buildVolumeName)], argv.cwd),
+                Shell.spawn([this.argv.containerExecutable, "volume", "create", (tmpVolumeName)], argv.cwd),
             ];
             if (this.argv.volume.some(v => v.startsWith("%gcl-cert%:"))) {
                 this._containerVolumeNames.push(this.certVolumeName);
@@ -736,7 +750,7 @@ If you know what you're doing and would like to suppress this warning, use one o
             if (!this.argv.umask) {
                 const {stdout} = await Shell.spawn([this.argv.containerExecutable, "run", "--rm", "--entrypoint", "sh", imageName, "-c", "echo \"$(id -u):$(id -g)\""]);
                 chownOpt = stdout;
-                if (chownOpt == "0:0") {
+                if (chownOpt === "0:0") {
                     chmodOpt = "g-w";
                 }
             }
@@ -757,7 +771,7 @@ If you know what you're doing and would like to suppress this warning, use one o
                 }
             }
 
-            helperContainerArgs.push(`${helperImageName}`, "sh", "-c", `chown ${chownOpt} -R ${this.ciProjectDir} && chmod ${chmodOpt} -R ${this.ciProjectDir} && chown ${chownOpt} -R /tmp/ && chmod ${chmodOpt} -R /tmp/`);
+            helperContainerArgs.push(helperImageName, "sh", "-c", `chown ${chownOpt} -R ${this.ciProjectDir} && chmod ${chmodOpt} -R ${this.ciProjectDir} && chown ${chownOpt} -R /tmp/ && chmod ${chmodOpt} -R /tmp/`);
 
             const {stdout: containerId} = await Shell.spawn(helperContainerArgs, argv.cwd);
             this._containersToClean.push(containerId);
@@ -812,7 +826,7 @@ If you know what you're doing and would like to suppress this warning, use one o
         if (this.jobData["coverage"]) {
             const content = await fs.readFile(`${argv.cwd}/${argv.stateDir}/output/${safeJobName}.log`, "utf8");
             const regex = RE2JS.compile(this.jobData["coverage"].replace(/^\//, "").replace(/\/$/, ""), RE2JS.MULTILINE);
-            const lastMatch = Array.from(content.matchAllRE2JS(regex)).at(-1);
+            const lastMatch = Array.from(matchAllRE2JS(content, regex)).at(-1);
             this._coveragePercent = /\d+(?:\.\d+)?/.exec(lastMatch?.[1] ?? lastMatch?.[0] ?? "")?.[0] ?? "0";
         }
     }
@@ -824,9 +838,8 @@ If you know what you're doing and would like to suppress this warning, use one o
 
         if (!this.argv.cleanup) return;
 
-        if (this._cleanupPromise) return this._cleanupPromise;
-        this._cleanupPromise = this._doCleanupResources();
-        return this._cleanupPromise;
+        this._cleanupPromise ??= this._doCleanupResources();
+        await this._cleanupPromise;
     }
 
     private async _doCleanupResources () {
@@ -834,15 +847,15 @@ If you know what you're doing and would like to suppress this warning, use one o
             try {
                 await Shell.spawn([this.argv.containerExecutable, "rm", "-vf", ...this._containersToClean]);
             } catch (e) {
-                assert(e instanceof Error, "e is not instanceof Error");
+                assert.ok(e instanceof Error, "e is not instanceof Error");
             }
         }
 
         if (this._serviceNetworkId) {
             try {
-                await Shell.spawn([this.argv.containerExecutable, "network", "rm", `${this._serviceNetworkId}`]);
+                await Shell.spawn([this.argv.containerExecutable, "network", "rm", (this._serviceNetworkId)]);
             } catch (e) {
-                assert(e instanceof Error, "e is not instanceof Error");
+                assert.ok(e instanceof Error, "e is not instanceof Error");
             }
         }
 
@@ -850,7 +863,7 @@ If you know what you're doing and would like to suppress this warning, use one o
             try {
                 await Shell.spawn([this.argv.containerExecutable, "volume", "rm", ...this._containerVolumeNames]);
             } catch (e) {
-                assert(e instanceof Error, "e is not instanceof Error");
+                assert.ok(e instanceof Error, "e is not instanceof Error");
             }
         }
 
@@ -864,7 +877,7 @@ If you know what you're doing and would like to suppress this warning, use one o
         try {
             await fs.rm(fileVariablesDir, {recursive: true, force: true});
         } catch (e) {
-            assert(e instanceof Error, "e is not instanceof Error");
+            assert.ok(e instanceof Error, "e is not instanceof Error");
         }
     }
 
@@ -872,7 +885,7 @@ If you know what you're doing and would like to suppress this warning, use one o
         if (!this.injectSSHAgent) {
             return "";
         }
-        if (process.platform === "darwin" || /^darwin/.exec(process.env.OSTYPE ?? "")) {
+        if (process.platform === "darwin" || (process.env.OSTYPE ?? "").startsWith("darwin")) {
             return "--env SSH_AUTH_SOCK=/run/host-services/ssh-auth.sock -v /run/host-services/ssh-auth.sock:/run/host-services/ssh-auth.sock";
         }
         return `--env SSH_AUTH_SOCK=${process.env.SSH_AUTH_SOCK} -v ${process.env.SSH_AUTH_SOCK}:${process.env.SSH_AUTH_SOCK}`;
@@ -904,10 +917,10 @@ If you know what you're doing and would like to suppress this warning, use one o
         for (const [index, c] of this.cache.entries()) {
             const uniqueCacheName = uniqueCacheNames[index];
             c.paths.forEach((p) => {
-                const path = expandText(p, expanded);
-                writeStreams.stdout(chalk`${this.formattedJobName} {magentaBright mounting cache} for path ${path}\n`);
+                const cachePath = expandText(p, expanded);
+                writeStreams.stdout(chalk`${this.formattedJobName} {magentaBright mounting cache} for path ${cachePath}\n`);
                 const cacheMount = safeDockerString(`gcl-${expanded.CI_PROJECT_PATH_SLUG}-${uniqueCacheName}`);
-                cmd.push("-v", `${cacheMount}:${this.ciProjectDir}/${path}`);
+                cmd.push("-v", `${cacheMount}:${this.ciProjectDir}/${cachePath}`);
             });
         }
         return cmd;
@@ -948,7 +961,7 @@ If you know what you're doing and would like to suppress this warning, use one o
 
         // Copy git tracked files to build folder if shell isolation enabled.
         if (!imageName && this.argv.shellIsolation) {
-            await rsyncTrackedFiles(cwd, stateDir, path.resolve(cwd, this.argv.ignoresFile), `${safeJobName}`);
+            await rsyncTrackedFiles(cwd, stateDir, path.resolve(cwd, this.argv.ignoresFile), safeJobName);
         }
 
         if (this.interactive) {
@@ -964,8 +977,8 @@ If you know what you're doing and would like to suppress this warning, use one o
             });
             const interactiveChildProcess = interactiveCp.nodeChildProcess;
             return new Promise<number>((resolve, reject) => {
-                interactiveChildProcess.on("exit", (code) => resolve(code ?? 0));
-                interactiveChildProcess.on("error", (err) => reject(err));
+                interactiveChildProcess.on("exit", (code) => { resolve(code ?? 0); });
+                interactiveChildProcess.on("error", (err) => { reject(err); });
             });
         }
 
@@ -994,11 +1007,11 @@ If you know what you're doing and would like to suppress this warning, use one o
                 dockerCmd += "--user 0:0 ";
             }
 
-            if (this.argv.userns != undefined) {
+            if (this.argv.userns != null) {
                 dockerCmd += `--userns=${this.argv.userns} `;
             }
 
-            if (this.argv.shmSize != undefined) {
+            if (this.argv.shmSize != null) {
                 dockerCmd += `--shm-size=${this.argv.shmSize} `;
             }
 
@@ -1091,7 +1104,7 @@ If you know what you're doing and would like to suppress this warning, use one o
 
             for (const [key, val] of Object.entries(expanded)) {
                 // Replacing `'` with `'\''` to correctly handle single quotes(if `val` contains `'`) in shell commands
-                const escaped = val.toString().replaceAll("'", String.raw`'\''`);
+                const escaped = val.replaceAll("'", String.raw`'\''`);
                 dockerCmd += `  -e '${key}=${escaped}' \\\n`;
             }
 
@@ -1102,7 +1115,7 @@ If you know what you're doing and would like to suppress this warning, use one o
             dockerCmd += `${(await this.mountCacheCmd(writeStreams, expanded)).join(" ")} `;
             dockerCmd += `${imageName} `;
 
-            if (this.imageEntrypoint?.length ?? 0 > 1) {
+            if ((this.imageEntrypoint?.length ?? 0) > 1) {
                 this.imageEntrypoint?.slice(1).forEach((e) => {
                     dockerCmd += `${safeBashString(e)} `;
                 });
@@ -1132,7 +1145,7 @@ If you know what you're doing and would like to suppress this warning, use one o
 
             // Special network names that do not work with `docker network connect`
             const connectableNetworks = this.argv.network.filter((network) => !["host", "none"].includes(network));
-            await Promise.all(connectableNetworks.map((network) => Shell.spawn([this.argv.containerExecutable, "network", "connect", network, `${containerId}`])));
+            await Promise.all(connectableNetworks.map((network) => Shell.spawn([this.argv.containerExecutable, "network", "connect", network, (containerId)])));
 
             this._containerId = containerId;
             this._containersToClean.push(this._containerId);
@@ -1151,7 +1164,7 @@ If you know what you're doing and would like to suppress this warning, use one o
         if (imageName) {
             cmd += `cd ${this.ciProjectDir} \n`;
 
-            if (expanded["CI_JOB_STATUS"] != "running") {
+            if (expanded["CI_JOB_STATUS"] !== "running") {
                 // Ensures the env `CI_JOB_STATUS` is passed to the after_script context
                 cmd += `export CI_JOB_STATUS=${expanded["CI_JOB_STATUS"]}\n`;
             }
@@ -1178,7 +1191,7 @@ If you know what you're doing and would like to suppress this warning, use one o
         const childProcess = cp.nodeChildProcess;
 
         // eslint-disable-next-line no-control-regex
-        const sectionRegex = /\x1b\[0Ksection_(start|end):(\d+):([^\s[]+)(?:\[[^\]]*\])?\r\x1b\[0K/;
+        const sectionRegex = /\u001B\[0Ksection_(start|end):(\d+):([^\s[]+)(?:\[[^\]]*\])?\r\u001B\[0K/;
         const sectionStartTimes = new Map<string, number>();
 
         const outFunc = (line: string, stream: (txt: string) => void, colorize: (str: string) => string) => {
@@ -1212,34 +1225,20 @@ If you know what you're doing and would like to suppress this warning, use one o
 
         const quiet = this.argv.quiet;
 
-        const onLines = (readable: Readable, onLine: (line: string) => void) => {
-            const decoder = new StringDecoder("utf8");
-            let rest = "";
-            readable.on("data", (chunk: Buffer) => {
-                const lines = (rest + decoder.write(chunk)).split(/\r?\n/);
-                rest = lines.pop() ?? "";
-                lines.forEach(onLine);
-            });
-            readable.on("end", () => {
-                rest += decoder.end();
-                if (rest) onLine(rest);
-            });
-        };
-
-        return await new Promise<number>((resolve, reject) => {
+        return new Promise<number>((resolve, reject) => {
             if (!quiet) {
-                onLines(cp.stdout, (e) => outFunc(e, writeStreams.stdout.bind(writeStreams), (s) => chalk`{greenBright ${s}}`));
-                onLines(cp.stderr, (e) => outFunc(e, writeStreams.stderr.bind(writeStreams), (s) => chalk`{redBright ${s}}`));
+                onLines(cp.stdout, (e) => { outFunc(e, writeStreams.stdout.bind(writeStreams), (s) => chalk`{greenBright ${s}}`); });
+                onLines(cp.stderr, (e) => { outFunc(e, writeStreams.stderr.bind(writeStreams), (s) => chalk`{redBright ${s}}`); });
             }
             // Wait for "close" rather than "exit" so all stdout/stderr data events
             // have flushed to the output log file before we resolve.
             childProcess.on("close", (code) => {
                 clearTimeout(this._longRunningSilentTimeout);
-                return resolve(code ?? 0);},
+                resolve(code ?? 0);},
             );
             childProcess.on("error", (err) => {
                 clearTimeout(this._longRunningSilentTimeout);
-                return reject(err);
+                reject(err);
             });
 
             if (imageName) {
@@ -1258,10 +1257,10 @@ If you know what you're doing and would like to suppress this warning, use one o
         if (!image) {
             if (this.argv.shellExecutorNoImage) {
                 return null;
-            } else {
-                // https://docs.gitlab.com/ee/ci/runners/hosted_runners/linux.html#container-images
-                return this.argv.defaultImage;
             }
+            // https://docs.gitlab.com/ee/ci/runners/hosted_runners/linux.html#container-images
+            return this.argv.defaultImage;
+
         }
         const expanded = expandVariables(vars);
         const imageName = expandText(image.name, expanded);
@@ -1288,7 +1287,7 @@ If you know what you're doing and would like to suppress this warning, use one o
         if (!image?.entrypoint) {
             return null;
         }
-        assert(Array.isArray(image.entrypoint), "image:entrypoint must be an array");
+        assert.ok(Array.isArray(image.entrypoint), "image:entrypoint must be an array");
         return image.entrypoint;
     }
 
@@ -1297,7 +1296,7 @@ If you know what you're doing and would like to suppress this warning, use one o
             return this.argv.gpus;
         } else if ("tags" in this.jobData) {
             for (const tag of this.jobData["tags"]) {
-                if (tag.match(/^(.*-)?gpu(-.*)?$/)) {
+                if (/^(.*-)?gpu(-.*)?$/.test(tag)) {
                     return "all";
                 }
             }
@@ -1314,10 +1313,10 @@ If you know what you're doing and would like to suppress this warning, use one o
             await Shell.spawn([this.argv.containerExecutable, "login", CI_DEPENDENCY_PROXY_SERVER]);
         } catch (e: any) {
             const errMsg = `Please authenticate to the Dependency Proxy (${CI_DEPENDENCY_PROXY_SERVER}) https://docs.gitlab.com/ee/user/packages/dependency_proxy/#authenticate-with-the-dependency-proxy`;
-            if (this.argv.containerExecutable == "docker") {
-                assert(!e.stderr.includes("Cannot perform an interactive login"), errMsg);
-            } else if (this.argv.containerExecutable == "podman") {
-                assert(!e.stderr.includes("Username: Error: getting username and password: reading username: EOF"), errMsg);
+            if (this.argv.containerExecutable === "docker") {
+                assert.ok(!e.stderr.includes("Cannot perform an interactive login"), errMsg);
+            } else if (this.argv.containerExecutable === "podman") {
+                assert.ok(!e.stderr.includes("Username: Error: getting username and password: reading username: EOF"), errMsg);
             }
             throw e;
         }
@@ -1372,7 +1371,7 @@ If you know what you're doing and would like to suppress this warning, use one o
                 return [];
             }
 
-            const dotenvFiles = (await Shell.spawn(["find", ".", "-type", "f"], dotenvFolder)).stdout.split("\n").filter((dotenvFile) => dotenvFile != "");
+            const dotenvFiles = (await Shell.spawn(["find", ".", "-type", "f"], dotenvFolder)).stdout.split("\n").filter((dotenvFile) => dotenvFile !== "");
             return Promise.all(dotenvFiles.map(async (dotenvFile) => dotenv.parse(await fs.readFile(`${dotenvFolder}/${dotenvFile}`))));
         }));
         return Object.assign({}, ...producerReportsEnvs.flat());
@@ -1450,10 +1449,10 @@ If you know what you're doing and would like to suppress this warning, use one o
             const cacheName = await this.getUniqueCacheName(cwd, expanded, index);
 
             let paths = "";
-            for (const path of c.paths) {
-                if (!isSubpath(path, this.argv.cwd, this.argv.cwd)) continue;
+            for (const cacheEntry of c.paths) {
+                if (!isSubpath(cacheEntry, this.argv.cwd, this.argv.cwd)) continue;
 
-                paths += " ./" + expandText(path, expanded).replace(`${expanded.CI_PROJECT_DIR}/`, "");
+                paths += " ./" + expandText(cacheEntry, expanded).replace(`${expanded.CI_PROJECT_DIR}/`, "");
             }
 
             const time = process.hrtime();
@@ -1473,23 +1472,23 @@ If you know what you're doing and would like to suppress this warning, use one o
                     continue;
                 }
 
-                let path = _path;
-                if (isGlob(path) && !path.endsWith("*")) {
-                    path = `${path}/**`;
+                let globPath = _path;
+                if (isGlob(globPath) && !globPath.endsWith("*")) {
+                    globPath = `${globPath}/**`;
                 }
 
-                let numOfFiles = globbySync(path, {
+                let numOfFiles = globbySync(globPath, {
                     dot: true,
                     onlyFiles: false,
                     cwd: `${this.argv.cwd}/${stateDir}/cache/${cacheName}`,
                 }).length;
 
-                if (numOfFiles == 0) {
-                    writeStreams.stdout(chalk`{yellow WARNING: ${path}: no matching files. Ensure that the artifact path is relative to the working directory}\n`);
+                if (numOfFiles === 0) {
+                    writeStreams.stdout(chalk`{yellow WARNING: ${globPath}: no matching files. Ensure that the artifact path is relative to the working directory}\n`);
                     continue;
                 }
 
-                if (!isGlob(path)) numOfFiles++; // add one because the pattern itself is a folder
+                if (!isGlob(globPath)) numOfFiles++; // add one because the pattern itself is a folder
 
                 writeStreams.stdout(`${_path}: found ${numOfFiles} artifact files and directories\n`);
             }
@@ -1521,7 +1520,7 @@ If you know what you're doing and would like to suppress this warning, use one o
             artifactsPath = "../../artifacts";
         }
 
-        let time, endTime;
+        let endTime, time;
         let cpCmd = "shopt -s globstar nullglob dotglob\n";
         cpCmd += `mkdir -p ${artifactsPath}/${safeJobName}\n`;
         cpCmd += "_gcl_files_tmp=\\$(mktemp)\n";
@@ -1541,10 +1540,10 @@ If you know what you're doing and would like to suppress this warning, use one o
             [reportDotenv] :
             reportDotenv;
         if (reportDotenvs != null) {
-            reportDotenvs.forEach((reportDotenv) => {
+            reportDotenvs.forEach((dotenvFile) => {
                 cpCmd += `mkdir -p ${artifactsPath}/${safeJobName}/.gitlab-ci-reports/dotenv\n`;
-                cpCmd += `if [ -f ${reportDotenv} ]; then\n`;
-                cpCmd += `  rsync -Ra ./${reportDotenv} ${artifactsPath}/${safeJobName}/.gitlab-ci-reports/dotenv/.\n`;
+                cpCmd += `if [ -f ${dotenvFile} ]; then\n`;
+                cpCmd += `  rsync -Ra ./${dotenvFile} ${artifactsPath}/${safeJobName}/.gitlab-ci-reports/dotenv/.\n`;
                 cpCmd += "fi\n";
             });
         }
@@ -1554,9 +1553,9 @@ If you know what you're doing and would like to suppress this warning, use one o
         await this.copyOut(cpCmd, stateDir, "artifacts", dockerCmdExtras);
         endTime = process.hrtime(time);
 
-        await Promise.all((reportDotenvs ?? []).map(async (reportDotenv) => {
-            if (await fs.pathExists(`${cwd}/${stateDir}/artifacts/${safeJobName}/.gitlab-ci-reports/dotenv/${reportDotenv}`)) return;
-            writeStreams.stderr(chalk`${this.formattedJobName} {yellow artifact reports dotenv '${reportDotenv}' could not be found}\n`);
+        await Promise.all((reportDotenvs ?? []).map(async (dotenvFile) => {
+            if (await fs.pathExists(`${cwd}/${stateDir}/artifacts/${safeJobName}/.gitlab-ci-reports/dotenv/${dotenvFile}`)) return;
+            writeStreams.stderr(chalk`${this.formattedJobName} {yellow artifact reports dotenv '${dotenvFile}' could not be found}\n`);
         }));
 
         const readdir = await fs.readdir(`${cwd}/${stateDir}/artifacts/${safeJobName}`);
@@ -1596,7 +1595,7 @@ If you know what you're doing and would like to suppress this warning, use one o
         } else if (this.argv.shellIsolation) {
             await Shell.bash(`bash -eo pipefail -c "${cmd}"`, `${cwd}/${stateDir}/builds/${safeJobName}`);
         } else if (!this.argv.shellIsolation) {
-            await Shell.bash(`bash -eo pipefail -c "${cmd}"`, `${cwd}`);
+            await Shell.bash(`bash -eo pipefail -c "${cmd}"`, cwd);
         }
     }
 
@@ -1645,7 +1644,7 @@ If you know what you're doing and would like to suppress this warning, use one o
     }
 
     private async createDockerNetwork (networkName: string) {
-        const {stdout: networkId} = await Shell.spawn([this.argv.containerExecutable, "network", "create", `${networkName}`]);
+        const {stdout: networkId} = await Shell.spawn([this.argv.containerExecutable, "network", "create", (networkName)]);
         this._serviceNetworkId = networkId;
     }
 
@@ -1654,7 +1653,7 @@ If you know what you're doing and would like to suppress this warning, use one o
         let dockerCmd = `${this.argv.containerExecutable} create --interactive `;
         this.refreshLongRunningSilentTimeout(writeStreams);
 
-        if (this.argv.userns != undefined) {
+        if (this.argv.userns != null) {
             dockerCmd += `--userns=${this.argv.userns} `;
         }
 
@@ -1670,7 +1669,7 @@ If you know what you're doing and would like to suppress this warning, use one o
             dockerCmd += `--ulimit nofile=${this.argv.ulimit} `;
         }
 
-        if (this.argv.shmSize != undefined) {
+        if (this.argv.shmSize != null) {
             dockerCmd += `--shm-size=${this.argv.shmSize} `;
         }
 
@@ -1709,7 +1708,7 @@ If you know what you're doing and would like to suppress this warning, use one o
 
         for (const [key, val] of Object.entries(expanded)) {
             // Replacing `'` with `'\''` to correctly handle single quotes(if `val` contains `'`) in shell commands
-            const escaped = val.toString().replaceAll("'", String.raw`'\''`);
+            const escaped = val.replaceAll("'", String.raw`'\''`);
             dockerCmd += `  -e '${key}=${escaped}' \\\n`;
         }
 
@@ -1732,7 +1731,7 @@ If you know what you're doing and would like to suppress this warning, use one o
 
         dockerCmd += `${serviceName} `;
 
-        if (serviceEntrypoint?.length ?? 0 > 1) {
+        if ((serviceEntrypoint?.length ?? 0) > 1) {
             serviceEntrypoint?.slice(1).forEach((e) => {
                 dockerCmd += `${safeBashString(e)} `;
             });
@@ -1746,13 +1745,13 @@ If you know what you're doing and would like to suppress this warning, use one o
         const {stdout: containerId} = await Shell.bash(dockerCmd, cwd);
         this._containersToClean.push(containerId);
 
-        await Promise.all(this.argv.network.map((network) => Shell.spawn([this.argv.containerExecutable, "network", "connect", network, `${containerId}`])));
+        await Promise.all(this.argv.network.map((network) => Shell.spawn([this.argv.containerExecutable, "network", "connect", network, (containerId)])));
 
         if (this.argv.registry) {
-            await Shell.spawn([this.argv.containerExecutable, "network", "connect", `${gclRegistryPrefix}.net`, `${containerId}`]);
+            await Shell.spawn([this.argv.containerExecutable, "network", "connect", `${gclRegistryPrefix}.net`, (containerId)]);
         }
 
-        await Shell.spawn([this.argv.containerExecutable, "start", `${containerId}`]);
+        await Shell.spawn([this.argv.containerExecutable, "start", (containerId)]);
 
         const endTime = process.hrtime(time);
         writeStreams.stdout(chalk`${this.formattedJobName} {magentaBright started service image: ${serviceName} with aliases: ${Array.from(aliases).join(", ")}} in {magenta ${prettyHrtime(endTime)}}\n`);
@@ -1770,7 +1769,8 @@ If you know what you're doing and would like to suppress this warning, use one o
         const imageInspect = JSON.parse(stdout);
 
         if ((imageInspect[0]?.Config?.ExposedPorts ?? null) === null) {
-            return writeStreams.stderr(chalk`${this.formattedJobName} {yellow Could not find exposed tcp ports ${serviceName}}\n`);
+            writeStreams.stderr(chalk`${this.formattedJobName} {yellow Could not find exposed tcp ports ${serviceName}}\n`);
+            return;
         }
 
         const time = process.hrtime();
@@ -1779,9 +1779,9 @@ If you know what you're doing and would like to suppress this warning, use one o
             await Promise.any(Object.keys(imageInspect[0].Config.ExposedPorts)
                 .filter((port) => port.endsWith("/tcp"))
                 .map((port) => {
-                    const portNum = Number.parseInt(port.replace("/tcp", ""));
+                    const portNum = Number.parseInt(port.replace("/tcp", ""), 10);
                     const containerName = `gcl-wait-for-it-${this.jobId}-${serviceIndex}-${portNum}`;
-                    const spawnCmd = [this.argv.containerExecutable, "run", "--rm", `--name=${containerName}`, "--network", `${this._serviceNetworkId}`, `${waitImageName}`, `${serviceAlias}:${portNum}`, "-t", `${waitForServicesTimeout}`];
+                    const spawnCmd = [this.argv.containerExecutable, "run", "--rm", `--name=${containerName}`, "--network", `${this._serviceNetworkId}`, (waitImageName), `${serviceAlias}:${portNum}`, "-t", `${waitForServicesTimeout}`];
                     this._containersToClean.push(containerName);
                     return Shell.spawn(spawnCmd);
                 }));
@@ -1801,7 +1801,7 @@ If you know what you're doing and would like to suppress this warning, use one o
             await Promise.allSettled(Object.keys(imageInspect[0].Config.ExposedPorts)
                 .filter((port) => port.endsWith("/tcp"))
                 .map((port) => {
-                    const portNum = Number.parseInt(port.replace("/tcp", ""));
+                    const portNum = Number.parseInt(port.replace("/tcp", ""), 10);
                     return Shell.spawn([this.argv.containerExecutable, "rm", "-vf", `gcl-wait-for-it-${this.jobId}-${serviceIndex}-${portNum}`]);
                 }));
         }
@@ -1817,7 +1817,7 @@ If you know what you're doing and would like to suppress this warning, use one o
                 const expandedInclude = expandText(include["local"], this._variables);
                 validateIncludeLocal(expandedInclude);
                 const files = await resolveIncludeLocal(expandedInclude, cwd);
-                if (files.length == 0) {
+                if (files.length === 0) {
                     throw new AssertionError({message: `Local include file \`${include["local"]}\` specified in \`.${this.name}\` cannot be found!`});
                 }
 
@@ -1863,15 +1863,15 @@ export function safeDockerString (jobName: string) {
     // INVARIANT: \w without /u is ASCII-only ([A-Za-z0-9_]), so `encoded` is pure ASCII
     // and .length === byte length. NAME_MAX is a byte limit — adding /u would break this.
     // We hash `jobName` (not `encoded`) because base64url encoding isn't injective.
-    const encoded = jobName.replace(/[^\w-]+/g, (match) => {
+    const encoded = jobName.replaceAll(/[^\w-]+/g, (match) => {
         return Buffer.from(match).toString("base64url");
     });
-    const unambiguous = encoded === jobName ? encoded : `${encoded}.${crypto.createHash("sha256").update(jobName).digest("hex").substring(0, 8)}`;
+    const unambiguous = encoded === jobName ? encoded : `${encoded}.${crypto.createHash("sha256").update(jobName).digest("hex").slice(0, 8)}`;
     if (unambiguous.length <= MAX_FILENAME_LENGTH) {
         return unambiguous;
     }
-    const hash = crypto.createHash("sha256").update(jobName).digest("hex").substring(0, 16);
-    const prefix = encoded.substring(0, MAX_FILENAME_LENGTH - 1 - hash.length);
+    const hash = crypto.createHash("sha256").update(jobName).digest("hex").slice(0, 16);
+    const prefix = encoded.slice(0, MAX_FILENAME_LENGTH - 1 - hash.length);
     return `${prefix}.${hash}`;
 }
 

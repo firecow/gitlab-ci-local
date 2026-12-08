@@ -23,7 +23,7 @@ const generateGitIgnore = (cwd: string, stateDir: string) => {
 };
 
 export async function handler (args: any, writeStreams: WriteStreams, jobs: Job[] = [], childPipelineDepth = 0) {
-    assert(childPipelineDepth <= 2, "Parent and child pipelines have a maximum depth of two levels of child pipelines.");
+    assert.ok(childPipelineDepth <= 2, "Parent and child pipelines have a maximum depth of two levels of child pipelines.");
     const argv = await Argv.build({...args, childPipelineDepth: childPipelineDepth}, writeStreams);
     const cwd = argv.cwd;
     const stateDir = argv.stateDir;
@@ -37,7 +37,7 @@ export async function handler (args: any, writeStreams: WriteStreams, jobs: Job[
         return [];
     }
 
-    assert(fs.existsSync(`${cwd}/${file}`), `${path.resolve(cwd)}/${file} could not be found`);
+    assert.ok(fs.existsSync(`${cwd}/${file}`), `${path.resolve(cwd)}/${file} could not be found`);
 
     generateGitIgnore(cwd, stateDir);
 
@@ -73,7 +73,7 @@ export async function handler (args: any, writeStreams: WriteStreams, jobs: Job[
         parser = await Parser.create(argv, writeStreams, pipelineIid, jobs);
         Commander.runCsv(parser, writeStreams, argv.listCsvAll);
     } else if (argv.job.length > 0) {
-        assert(argv.stage === null, "You cannot use --stage when starting individual jobs");
+        assert.ok(argv.stage === null, "You cannot use --stage when starting individual jobs");
         if (argv.registry) {
             await startDockerRegistry(argv);
         }
@@ -109,7 +109,7 @@ export async function handler (args: any, writeStreams: WriteStreams, jobs: Job[
         parser = await Parser.create(argv, writeStreams, pipelineIid, jobs);
         await rsyncTrackedFiles(cwd, stateDir, path.resolve(cwd, argv.ignoresFile), ".docker");
         await Commander.runPipeline(argv, parser, writeStreams, reportJsonPath);
-        if (childPipelineDepth == 0) writeStreams.stderr(chalk`{grey pipeline finished} in {grey ${prettyHrtime(process.hrtime(time))}}\n`);
+        if (childPipelineDepth === 0) writeStreams.stderr(chalk`{grey pipeline finished} in {grey ${prettyHrtime(process.hrtime(time))}}\n`);
     }
     writeStreams.flush();
 

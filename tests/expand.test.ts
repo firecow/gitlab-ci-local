@@ -1,8 +1,6 @@
 import chalk from "chalk-template";
 import * as DataExpander from "../src/data-expander.js";
 import {expandText} from "../src/expand.js";
-import assert from "assert";
-import {AssertionError} from "assert";
 
 test.concurrent("VAR w.o. brackets positive", () => {
     const expanded = expandText("$VAR", {VAR: "success"});
@@ -35,28 +33,16 @@ test.concurrent("Expand null", () => {
 });
 
 test.concurrent("extends invalid job", () => {
-    try {
-        DataExpander.jobExtends({
-            "test-job": {extends: ["build-job"]},
-        });
-        expect(true).toBe(false);
-    } catch (e) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toBe(chalk`{blueBright build-job} is unspecified, used by {blueBright test-job} extends`);
-    }
+    expect(() => DataExpander.jobExtends({
+        "test-job": {extends: ["build-job"]},
+    })).toThrow(expect.objectContaining({name: "AssertionError", message: chalk`{blueBright build-job} is unspecified, used by {blueBright test-job} extends`}));
 });
 
 test.concurrent("extends infinite loop", () => {
-    try {
-        DataExpander.jobExtends({
-            "build-job": {extends: ["test-job"]},
-            "test-job": {extends: ["build-job"]},
-        });
-        expect(true).toBe(false);
-    } catch (e) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toBe(chalk`{blueBright test-job}: circular dependency detected in \`extends\``);
-    }
+    expect(() => DataExpander.jobExtends({
+        "build-job": {extends: ["test-job"]},
+        "test-job": {extends: ["build-job"]},
+    })).toThrow(expect.objectContaining({name: "AssertionError", message: chalk`{blueBright test-job}: circular dependency detected in \`extends\``}));
 });
 
 test.concurrent("extends simple", () => {

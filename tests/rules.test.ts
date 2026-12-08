@@ -335,12 +335,10 @@ test.concurrent("https://github.com/firecow/gitlab-ci-local/issues/1252", () => 
     expect(rulesResult).toEqual({when: "on_success", allowFailure: false, variables: undefined});
 });
 
-test.concurrent("https://github.com/firecow/gitlab-ci-local/issues/1841", () => {
-    for (const ruleIf of [null, 1, true, ["a"]]) {
-        const rules = [ {if: ruleIf} as any ];
-        expect(() => getRulesResult({argv, cwd: "", rules, variables: {}}, gitData))
-            .toThrow(/must be a string, but got/);
-    }
+test.concurrent.each([null, 1, true, ["a"]])("https://github.com/firecow/gitlab-ci-local/issues/1841 %j", (ruleIf) => {
+    const rules = [ {if: ruleIf} as any ];
+    expect(() => getRulesResult({argv, cwd: "", rules, variables: {}}, gitData))
+        .toThrow(/must be a string, but got/);
 });
 
 test.concurrent("https://github.com/firecow/gitlab-ci-local/issues/1999 variable value ending in a backslash", () => {

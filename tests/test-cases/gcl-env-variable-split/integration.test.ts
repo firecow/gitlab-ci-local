@@ -192,7 +192,10 @@ function runCli (envVars: Record<string, string>): Promise<{stdout: string; exit
         execFile("bun", ["src/index.ts", "test-job", "--cwd", "tests/test-cases/gcl-env-variable-split"], {
             env: {...process.env, ...envVars},
         }, (error, stdout) => {
-            if (error && error.code === undefined) return reject(error);
+            if (error && typeof error.code !== "number") {
+                reject(new Error("execFile failed", {cause: error}));
+                return;
+            }
             resolve({stdout, exitCode: typeof error?.code === "number" ? error.code : 0});
         });
     });

@@ -38,11 +38,9 @@ const gitTags = [
 ];
 
 describe("resolveSemanticVersionRange", () => {
-    tests.forEach((t) => {
-        test(t.name, async () => {
-            const result = resolveSemanticVersionRange(t.range, gitTags);
-            expect(result).toEqual(t.expect);
-        });
+    test.each(tests)("$name", async (t) => {
+        const result = resolveSemanticVersionRange(t.range, gitTags);
+        expect(result).toEqual(t.expect);
     });
 });
 

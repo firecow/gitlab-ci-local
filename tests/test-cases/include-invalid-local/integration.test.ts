@@ -1,6 +1,6 @@
 import {WriteStreamsMock} from "../../../src/write-streams.js";
 import {handler} from "../../../src/handler.js";
-import assert, {AssertionError} from "assert";
+import {AssertionError} from "assert";
 import {initSpawnSpy} from "../../mocks/utils.mock.js";
 import {WhenStatics} from "../../mocks/when-statics.js";
 
@@ -9,15 +9,11 @@ beforeAll(() => {
 });
 
 test.concurrent("include-invalid-local", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "tests/test-cases/include-invalid-local",
-            stateDir: ".gitlab-ci-local-include-invalid-local",
-        }, writeStreams);
-        expect(true).toBe(false);
-    } catch (e) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toBe("Local include file cannot be found .gitlab-ci-invalid.yml");
-    }
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "tests/test-cases/include-invalid-local",
+        stateDir: ".gitlab-ci-local-include-invalid-local",
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toBe("Local include file cannot be found .gitlab-ci-invalid.yml");
 });
