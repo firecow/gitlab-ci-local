@@ -41,7 +41,7 @@ test.concurrent("pipeline-iid concurrent increments produce unique IIDs", async 
         );
         const results = await Promise.all(promises);
 
-        const sorted = [...results].sort((a, b) => a - b);
+        const sorted = results.toSorted((a, b) => a - b);
         expect(sorted).toEqual(Array.from({length: count}, (_, i) => i));
     } finally {
         fs.removeSync(stateFile);

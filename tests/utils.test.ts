@@ -1,4 +1,8 @@
 import {vi} from "vitest";
+import {execa} from "execa";
+import fs from "fs-extra";
+import os from "node:os";
+import path from "node:path";
 import {GitData} from "../src/git-data.js";
 import {evaluateRuleChanges} from "../src/rules.js";
 import {MAX_FILENAME_LENGTH, getAllServiceAliases, getServiceAlias, isSubpath, safeDockerString} from "../src/job.js";
@@ -128,13 +132,20 @@ describe("evaluateRuleChanges", () => {
         },
     ];
     tests.forEach((t) => {
-        test.concurrent(`${t.description} \t\t [input: ${t.input} pattern: ${t.pattern} hasChanges: ${t.hasChanges}]`, () => {
+        test.concurrent(`${t.description} \t\t [input: ${t.input.join(",")} pattern: ${t.pattern.join(",")} hasChanges: ${t.hasChanges}]`, () => {
             const spy = vi.spyOn(GitData, "changedFiles");
             spy.mockReturnValue(t.input);
             expect(evaluateRuleChanges("origin/master", t.pattern, ".")).toBe(t.hasChanges);
             spy.mockRestore();
         });
     });
+});
+
+test("evaluateRuleChanges counts as changed when there is no remote branch to compare against", async () => {
+    const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "gcl-no-remote-"));
+    await execa("git", ["init", "-b", "main"], {cwd});
+    expect(evaluateRuleChanges("main", ["src/**/*"], cwd)).toBe(true);
+    await fs.rm(cwd, {recursive: true, force: true});
 });
 
 describe("isSubPath where process.cwd() have been mocked to return /home/user/gitlab-ci-local", () => {
@@ -226,21 +237,18 @@ describe("getAllServiceAliases", () => {
         "@sha256:e7257f1ef28ba17cf7c248cb8ccf6f0c6e0228ab9c315c152f9c203cd34cf6d1",
     ];
 
-    tests.forEach(({input, expected}) => {
-        suffixes.forEach((suffix) => {
-            const serviceName = `${input}${suffix}`;
-            test.concurrent(`${serviceName}`, () => {
-                const service = {
-                    name: serviceName,
-                    entrypoint: null,
-                    command: null,
-                    alias: null,
-                    variables: {},
-                };
-                const aliases = getAllServiceAliases(service);
-                expect([...aliases]).toEqual(expected);
-            });
-        });
+    const cases = tests.flatMap(({input, expected}) => suffixes.map((suffix) => ({serviceName: `${input}${suffix}`, expected})));
+
+    test.concurrent.each(cases)("$serviceName", ({serviceName, expected}) => {
+        const service = {
+            name: serviceName,
+            entrypoint: null,
+            command: null,
+            alias: null,
+            variables: {},
+        };
+        const aliases = getAllServiceAliases(service);
+        expect([...aliases]).toEqual(expected);
     });
 
     test.concurrent("should include custom alias when provided", () => {

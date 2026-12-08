@@ -9,7 +9,7 @@ export class Producers {
         if (job.needs && job.needs.length === 0) return [];
         if (!job.needs && !job.dependencies) {
             const currentStageIndex = stages.indexOf(job.stage);
-            jobs.filter(j => stages.indexOf(j.stage) < currentStageIndex).forEach(j => producerSet.add(j.name));
+            for (const j of jobs.filter(candidate => stages.indexOf(candidate.stage) < currentStageIndex)) producerSet.add(j.name);
         }
         (job.dependencies ?? []).forEach(dependency => {
             const foundInNeeds = (job.needs ?? []).some(n => n.job === dependency);
@@ -27,7 +27,7 @@ export class Producers {
 
         for (const potential of jobs) {
             if (potential.artifacts == null) continue;
-            if (potential.when == "never") continue;
+            if (potential.when === "never") continue;
             if (!producerSet.has(potential.name) && !producerSet.has(potential.baseName)) continue;
 
             const matchedNeed = findMatchingNeed(job.needs, potential.name, potential.baseName);

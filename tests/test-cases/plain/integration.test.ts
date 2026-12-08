@@ -2,7 +2,7 @@ import {WriteStreamsMock} from "../../../src/write-streams.js";
 import {handler} from "../../../src/handler.js";
 import chalk from "chalk-template";
 import fs from "fs-extra";
-import assert, {AssertionError} from "assert";
+import {AssertionError} from "assert";
 import {initSpawnSpy} from "../../mocks/utils.mock.js";
 import {WhenStatics} from "../../mocks/when-statics.js";
 
@@ -41,20 +41,16 @@ test.concurrent("plain <test-job> <test-job>", async () => {
 
 test.concurrent("plain <notfound>", async () => {
     const writeStreams = new WriteStreamsMock();
-    try {
-        await handler({
-            cwd: "tests/test-cases/plain",
-            job: ["notfound"],
-            stateDir: ".gitlab-ci-local-plain-notfound",
-        }, writeStreams);
-        expect(true).toBe(false);
-    } catch (e) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toBe(chalk`{blueBright notfound} could not be found`);
-    }
+    const e: any = await handler({
+        cwd: "tests/test-cases/plain",
+        job: ["notfound"],
+        stateDir: ".gitlab-ci-local-plain-notfound",
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toBe(chalk`{blueBright notfound} could not be found`);
 });
 
-test.concurrent("plain <build-job> --unset-variable ", async () => {
+test.concurrent("plain <build-job> --unset-variable", async () => {
     const writeStreams = new WriteStreamsMock();
     await handler({
         cwd: "tests/test-cases/plain",

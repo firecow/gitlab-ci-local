@@ -22,6 +22,15 @@ export interface CICDVariable {
     }[];
 }
 
+const unpack = (v: any): {values: any; type: "file" | "variable" | null} => {
+    if (typeof v === "string") {
+        return {values: {"*": v}, type: null};
+    }
+    v.type = v.type ?? "variable";
+
+    return v;
+};
+
 export class VariablesFromFiles {
 
     static async init (argv: Argv, writeStreams: WriteStreams, gitData: GitData): Promise<{[name: string]: CICDVariable}> {
@@ -38,7 +47,7 @@ export class VariablesFromFiles {
         if (remoteVariables && !autoCompleting) {
             const downloads = await Promise.all(remoteVariables.map(async (remoteVariable) => {
                 const match = /(?<url>git@.*?)=(?<file>.*?)=(?<ref>.*)/.exec(remoteVariable);
-                assert(match != null, "--remote-variables is malformed use 'git@gitlab.com:firecow/example.git=gitlab-variables.yml=master' syntax");
+                assert.ok(match != null, "--remote-variables is malformed use 'git@gitlab.com:firecow/example.git=gitlab-variables.yml=master' syntax");
                 const url = match.groups?.url;
                 const file = match.groups?.file;
                 const ref = match.groups?.ref;
@@ -49,7 +58,7 @@ export class VariablesFromFiles {
             }));
             for (const {url, file, ref, res, duration} of downloads) {
                 writeStreams.stderr(chalk`{grey downloaded ${url} ${ref} ${file} in ${prettyHrtime(duration)}}\n`);
-                const loadedYaml = yaml.load(`${res.stdout}`);
+                const loadedYaml = yaml.load((res.stdout));
                 // Check if loadedYaml is an object
                 if (typeof loadedYaml === "object" && loadedYaml !== null) {
                     remoteFileData = deepMerge(remoteFileData, loadedYaml);
@@ -60,24 +69,13 @@ export class VariablesFromFiles {
         if (await fs.pathExists(homeVariablesFile)) {
             homeFileData = yaml.load(await fs.readFile(homeVariablesFile, "utf8"), {schema: yaml.FAILSAFE_SCHEMA});
             const unknownKeys = Object.keys(homeFileData ?? {}).filter((key) => !["global", "group", "project"].includes(key));
-            assert(unknownKeys.length === 0, `${homeVariablesFile} has unknown top-level keys ${unknownKeys.join(", ")}, move them under global:, group: or project:`);
+            assert.ok(unknownKeys.length === 0, `${homeVariablesFile} has unknown top-level keys ${unknownKeys.join(", ")}, move them under global:, group: or project:`);
         }
 
-        const unpack = (v: any): {values: any; type: "file" | "variable" | null} => {
-            if (typeof v === "string") {
-                const catchAll: {values: any; type: "file" | "variable" | null} = {values: {}, type: null};
-                catchAll.values = {};
-                catchAll.values["*"] = v;
-                return catchAll;
-            } else {
-                v.type = v.type ?? "variable";
-            }
-            return v;
-        };
         const addToVariables = (key: string, val: any, scopePriority: number, isDotEnv = false) => {
             const {type, values} = unpack(val);
             for (const [matcher, content] of Object.entries(values)) {
-                assert(typeof content == "string", `${key}.${matcher} content must be text or multiline text`);
+                assert.ok(typeof content === "string", `${key}.${matcher} content must be text or multiline text`);
                 const regexp = matcher === "*" ? /.*/g : new RegExp(`^${matcher.replaceAll("*", ".*")}$`, "g");
                 const isFilePath = type === null && /^[/~]/.test(content);
                 if (!isDotEnv && type === "file") {
@@ -95,7 +93,7 @@ export class VariablesFromFiles {
                     }
                     continue;
                 }
-                assert(isDotEnv || type === "variable" || type === null, `${key} was not handled properly`);
+                assert.ok(isDotEnv || type === "variable" || type === null, `${key} was not handled properly`);
                 variables[key] = variables[key] ?? {type: "variable", environments: []};
                 variables[key].environments.push({content, regexp, regexpPriority: matcher.length, scopePriority});
             }
@@ -109,8 +107,8 @@ export class VariablesFromFiles {
             const groupUrl = `${gitData.remote.host}/${gitData.remote.group}/`;
             for (const [groupKey, groupEntries] of Object.entries(fileData?.group ?? {})) {
                 if (!groupUrl.includes(this.normalizeProjectKey(groupKey, writeStreams))) continue;
-                assert(groupEntries != null, "groupEntries cannot be null/undefined");
-                assert(isObject(groupEntries), "group entries in variable files must be an object");
+                assert.ok(groupEntries != null, "groupEntries cannot be null/undefined");
+                assert.ok(isObject(groupEntries), "group entries in variable files must be an object");
                 for (const [k, v] of Object.entries(groupEntries)) {
                     addToVariables(k, v, 2 + filePriority);
                 }
@@ -119,8 +117,8 @@ export class VariablesFromFiles {
             const projectUrl = `${gitData.remote.host}/${gitData.remote.group}/${gitData.remote.project}.git`;
             for (const [projectKey, projectEntries] of Object.entries(fileData?.project ?? [])) {
                 if (!projectUrl.includes(this.normalizeProjectKey(projectKey, writeStreams))) continue;
-                assert(projectEntries != null, "projectEntries cannot be null/undefined");
-                assert(isObject(projectEntries), "project entries in variable files must be an object");
+                assert.ok(projectEntries != null, "projectEntries cannot be null/undefined");
+                assert.ok(isObject(projectEntries), "project entries in variable files must be an object");
                 for (const [k, v] of Object.entries(projectEntries)) {
                     addToVariables(k, v, 3 + filePriority);
                 }
@@ -148,8 +146,8 @@ export class VariablesFromFiles {
                     projectVariablesFileData = dotenv.parse(projectVariablesFileRawContent);
                 }
             }
-            assert(projectVariablesFileData != null, "projectEntries cannot be null/undefined");
-            assert(isObject(projectVariablesFileData), `${argv.cwd}/.gitlab-ci-local-variables.yml must contain an object`);
+            assert.ok(projectVariablesFileData != null, "projectEntries cannot be null/undefined");
+            assert.ok(isObject(projectVariablesFileData), `${argv.cwd}/.gitlab-ci-local-variables.yml must contain an object`);
             for (const [k, v] of Object.entries(projectVariablesFileData)) {
                 addToVariables(k, v, 24, isDotEnvFormat);
             }
@@ -177,11 +175,11 @@ export function findEnvMatchedVariables (variables: {[name: string]: CICDVariabl
             if (environment?.name.match(entry.regexp) || entry.regexp.source === ".*") {
                 if (fileVariablesDir != null && v.type === "file" && !entry.fileSource) {
                     envMatchedVariables[k] = `${fileVariablesDir}/${k}`;
-                    fs.mkdirpSync(`${fileVariablesDir}`);
+                    fs.mkdirpSync(fileVariablesDir);
                     fs.writeFileSync(`${fileVariablesDir}/${k}`, entry.content);
                 } else if (fileVariablesDir != null && v.type === "file" && entry.fileSource) {
                     envMatchedVariables[k] = `${fileVariablesDir}/${k}`;
-                    fs.mkdirpSync(`${fileVariablesDir}`);
+                    fs.mkdirpSync(fileVariablesDir);
                     fs.copyFileSync(entry.fileSource, `${fileVariablesDir}/${k}`);
                 } else {
                     envMatchedVariables[k] = entry.content;

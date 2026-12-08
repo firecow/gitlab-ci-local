@@ -1,7 +1,7 @@
 import {WriteStreamsMock} from "../../../src/write-streams.js";
 import {handler} from "../../../src/handler.js";
 import chalk from "chalk-template";
-import assert, {AssertionError} from "assert";
+import {AssertionError} from "assert";
 import {initSpawnSpy} from "../../mocks/utils.mock.js";
 import {WhenStatics} from "../../mocks/when-statics.js";
 
@@ -141,15 +141,11 @@ test.concurrent("manual --manual <pre-job>", async () => {
 });
 
 test.concurrent("manual", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "tests/test-cases/manual/",
-            stateDir: ".gitlab-ci-local-manual",
-        }, writeStreams);
-        expect(true).toBe(false);
-    } catch (e) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toBe(chalk`{blueBright pre-job} is when:manual, its needed by {blueBright test-job}, and not specified in --manual`);
-    }
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "tests/test-cases/manual/",
+        stateDir: ".gitlab-ci-local-manual",
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toBe(chalk`{blueBright pre-job} is when:manual, its needed by {blueBright test-job}, and not specified in --manual`);
 });

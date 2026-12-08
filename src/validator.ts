@@ -40,7 +40,7 @@ export class Validator {
             e += chalk`\t• {redBright ${betterErrors[i].message}} at {blueBright ${betterErrors[i].path}} {grey [${betterErrors[i].schemaPath}]}\n`;
         }
 
-        assert(valid || betterErrors.length == 0, chalk`
+        assert.ok(valid || betterErrors.length === 0, chalk`
 {reset Invalid .gitlab-ci.yml configuration!
 ${e.trimEnd()}
 
@@ -67,10 +67,10 @@ For further troubleshooting, consider either of the following:
                 }
                 const needJob = jobs.find(j => j.baseName === need.job);
                 if (need.optional && !needJob) continue;
-                assert(needJob != null, chalk`needs: [{blueBright ${need.job}}] for {blueBright ${job.baseName}} could not be found`);
+                assert.ok(needJob != null, chalk`needs: [{blueBright ${need.job}}] for {blueBright ${job.baseName}} could not be found`);
                 const needJobStageIndex = stages.indexOf(needJob.stage);
                 const jobStageIndex = stages.indexOf(job.stage);
-                assert(needJobStageIndex <= jobStageIndex, chalk`needs: [{blueBright ${needJob.name}}] for {blueBright ${job.name}} is in a future stage`);
+                assert.ok(needJobStageIndex <= jobStageIndex, chalk`needs: [{blueBright ${needJob.name}}] for {blueBright ${job.name}} is in a future stage`);
             }
 
         }
@@ -82,14 +82,14 @@ For further troubleshooting, consider either of the following:
             if (job.dependencies === null || job.dependencies.length === 0) continue;
 
             const undefDeps = job.dependencies.filter((j) => !jobs.some(n => n.baseName === j));
-            assert(undefDeps.length !== job.dependencies.length, chalk`dependencies: [{blueBright ${undefDeps.join(",")}}] for {blueBright ${job.name}} cannot be found`);
+            assert.ok(undefDeps.length !== job.dependencies.length, chalk`dependencies: [{blueBright ${undefDeps.join(",")}}] for {blueBright ${job.name}} cannot be found`);
 
             for (const dep of job.dependencies) {
                 const depJob = jobs.find(j => j.baseName === dep);
-                assert(depJob != null, chalk`dependencies: [{blueBright ${dep}}] for {blueBright ${job.baseName}} could not be found`);
+                assert.ok(depJob != null, chalk`dependencies: [{blueBright ${dep}}] for {blueBright ${job.baseName}} could not be found`);
                 const depJobStageIndex = stages.indexOf(depJob.stage);
                 const jobStageIndex = stages.indexOf(job.stage);
-                assert(depJobStageIndex <= jobStageIndex, chalk`dependencies: [{blueBright ${depJob.name}}] for {blueBright ${job.name}} is in a future stage`);
+                assert.ok(depJobStageIndex <= jobStageIndex, chalk`dependencies: [{blueBright ${depJob.name}}] for {blueBright ${job.name}} is in a future stage`);
             }
         }
     }
@@ -106,7 +106,7 @@ For further troubleshooting, consider either of the following:
                 return needs.some(n => n.job === dep);
             });
             const assertMsg = `${job.formattedJobName} needs: '${needs.map(n => n.job).join(",")}' doesn't fully contain dependencies: '${dependencies.join(",")}'`;
-            assert(everyIncluded, assertMsg);
+            assert.ok(everyIncluded, assertMsg);
         }
     }
 
@@ -129,23 +129,23 @@ For further troubleshooting, consider either of the following:
     private static scriptBlank (jobs: ReadonlyArray<Job>) {
         for (const job of jobs) {
             if (job.trigger) continue; // Jobs with trigger are allowed to have empty script
-            assert(job.scripts.length > 0, chalk`{blue ${job.name}} has empty script`);
+            assert.ok(job.scripts.length > 0, chalk`{blue ${job.name}} has empty script`);
         }
     }
 
     private static rulesBlank (jobs: ReadonlyArray<Job>) {
         for (const job of jobs) {
             if (!job.rules) continue;
-            assert(job.rules.length > 0, chalk`{blue ${job.name}} {yellow rules:} config can't be blank`);
+            assert.ok(job.rules.length > 0, chalk`{blue ${job.name}} {yellow rules:} config can't be blank`);
         }
     }
 
     private static arrayOfStrings (jobs: ReadonlyArray<Job>) {
         for (const job of jobs) {
             if (job.trigger) continue;
-            job.beforeScripts.forEach((s: any) => assert(typeof s === "string", chalk`{blue ${job.name}} before_script contains non string value`));
-            job.afterScripts.forEach((s: any) => assert(typeof s === "string", chalk`{blue ${job.name}} after_script contains non string value`));
-            job.scripts.forEach((s: any) => assert(typeof s === "string", chalk`{blue ${job.name}} script contains non string value`));
+            job.beforeScripts.forEach((s: any) => { assert.ok(typeof s === "string", chalk`{blue ${job.name}} before_script contains non string value`); });
+            job.afterScripts.forEach((s: any) => { assert.ok(typeof s === "string", chalk`{blue ${job.name}} after_script contains non string value`); });
+            job.scripts.forEach((s: any) => { assert.ok(typeof s === "string", chalk`{blue ${job.name}} script contains non string value`); });
         }
     }
 

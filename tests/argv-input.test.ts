@@ -1,4 +1,3 @@
-import "../src/global.js";
 import {Argv} from "../src/argv.js";
 import {WriteStreamsMock} from "../src/write-streams.js";
 

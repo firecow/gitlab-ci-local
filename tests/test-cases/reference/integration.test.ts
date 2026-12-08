@@ -144,19 +144,15 @@ test:
 });
 
 test.concurrent("should not support 11 level deep", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            noColor: true,
-            file: ".gitlab-ci-11-level-deep.yml",
-            cwd: "tests/test-cases/reference",
-            stateDir: ".gitlab-ci-local-should-not-support-11-level-deep",
-        }, writeStreams);
-    } catch (e: any) {
-        expect(e.message).toEqual("This Gitlab CI configuration is invalid: test.script config should be string or a nested array of strings up to 10 level deep");
-        return;
-    }
-    throw new Error("Error is expected but not thrown/caught");
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        noColor: true,
+        file: ".gitlab-ci-11-level-deep.yml",
+        cwd: "tests/test-cases/reference",
+        stateDir: ".gitlab-ci-local-should-not-support-11-level-deep",
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(Error);
+    expect(e.message).toEqual("This Gitlab CI configuration is invalid: test.script config should be string or a nested array of strings up to 10 level deep");
 });
 
 it("should let a job's own value replace an inherited reference", async () => {

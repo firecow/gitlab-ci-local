@@ -16,9 +16,9 @@ export function expandTextWith (text: any, expandWith: ExpandWith) {
             if (escape !== undefined) {
                 return expandWith.unescape;
             }
-            const name = var1 || var2;
-            assert(name, "unexpected unset capture group");
-            return `${expandWith.variable(name)}`;
+            const name = var1 ?? var2;
+            assert.ok(name, "unexpected unset capture group");
+            return expandWith.variable(name);
         },
     );
 }
@@ -34,7 +34,7 @@ export function expandVariables (variables: {[key: string]: string}) {
     const _variables = {...variables}; // copy by value to prevent mutating the original input
     let expandedAnyVariables, i = 0;
     do {
-        assert(i < 100, "Recursive variable expansion reached 100 iterations");
+        assert.ok(i < 100, "Recursive variable expansion reached 100 iterations");
         expandedAnyVariables = false;
         for (const [k, v] of Object.entries(_variables)) {
             const envsWithoutSelf = {..._variables};
@@ -48,7 +48,7 @@ export function expandVariables (variables: {[key: string]: string}) {
                 unescape: "$$",
                 variable: (name) => envsWithoutSelf[name] ?? "",
             });
-            expandedAnyVariables ||= _variables[k] !== v;
+            if (_variables[k] !== v) expandedAnyVariables = true;
         }
         i++;
     } while (expandedAnyVariables);
