@@ -1,21 +1,14 @@
 import {RE2JS} from "re2js";
 
-declare global {
-    interface String {
-        matchRE2JS(o: RE2JS): Array<string> | null;
-        matchAllRE2JS(o: RE2JS): IterableIterator<RegExpMatchAll>;
-    }
-}
-
 interface RegExpMatchAll extends Array<string | null> {
     index?: number;
     input?: string;
     groups: Record<string, string> | undefined;
 }
 
-String.prototype.matchRE2JS = function (o: RE2JS): Array<string> | null {
+export function matchRE2JS (text: string, o: RE2JS): Array<string> | null {
     let results: string[] | null = null;
-    const matcher = o.matcher(this.toString());
+    const matcher = o.matcher(text);
     while (matcher.find()) {
         const g = matcher.group();
         if (g == null || g === "") continue;
@@ -23,11 +16,10 @@ String.prototype.matchRE2JS = function (o: RE2JS): Array<string> | null {
         results.push(g);
     }
     return results;
-};
+}
 
-String.prototype.matchAllRE2JS = function (o: RE2JS) {
-    const self = this.toString();
-    const matcher = o.matcher(self);
+export function matchAllRE2JS (text: string, o: RE2JS): IterableIterator<RegExpMatchAll> {
+    const matcher = o.matcher(text);
 
     function* iterator (): IterableIterator<RegExpMatchAll> {
         while (matcher.find()) {
@@ -36,7 +28,7 @@ String.prototype.matchAllRE2JS = function (o: RE2JS) {
                 match.push(matcher.group(i));
             }
             match.index = matcher.groups[0];
-            match.input = self;
+            match.input = text;
 
             if (matcher.namedGroups && Object.keys(matcher.namedGroups).length > 0) {
                 const groups = Object.create(null);
@@ -53,4 +45,4 @@ String.prototype.matchAllRE2JS = function (o: RE2JS) {
     }
 
     return iterator();
-};
+}

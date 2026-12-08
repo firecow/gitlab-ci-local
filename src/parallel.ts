@@ -37,7 +37,7 @@ export function expandMatrixSelector (matrix: MatrixSelector): MatrixVariables[]
 export function matrixSelectorMatches (producerVars: MatrixVariables | null, matrix: MatrixSelector): boolean {
     if (!producerVars) return false;
     return expandMatrixSelector(matrix).some(sel =>
-        Object.entries(sel).every(([k, v]) => String(producerVars[k]) === String(v)),
+        Object.entries(sel).every(([k, v]) => producerVars[k] === v),
     );
 }
 
@@ -135,7 +135,7 @@ export function matrixVariablesList (jobData: any, jobName: string): {[key: stri
 
             for (const clone of innerClone) {
                 for (const v of values) {
-                    const matrixVariable: {[key: string]: string} = {...clone, [key]: v};
+                    const matrixVariable: {[key: string]: string} = {...clone, [key]: String(v)};
                     inner.push(matrixVariable);
                 }
             }

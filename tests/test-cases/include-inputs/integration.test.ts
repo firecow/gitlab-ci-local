@@ -1,7 +1,7 @@
 import {WriteStreamsMock} from "../../../src/write-streams.js";
 import {handler} from "../../../src/handler.js";
 import {Parser} from "../../../src/parser.js";
-import assert, {AssertionError} from "assert";
+import {AssertionError} from "assert";
 import {initSpawnSpy} from "../../mocks/utils.mock.js";
 import {WhenStatics} from "../../mocks/when-statics.js";
 import chalk from "chalk-template";
@@ -37,60 +37,42 @@ scan-db:
 });
 
 test.concurrent("include-inputs required inputs", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "tests/test-cases/include-inputs/input-templates/required-inputs",
-            preview: true,
-        }, writeStreams);
-    } catch (e: any) {
-        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toContain("This GitLab CI configuration is invalid:");
-        expect(e.message).toContain(
-            chalk`\`{blueBright required_inputs}\` input: required value has not been provided`,
-        );
-        return;
-    }
-
-    throw new Error("Error is expected but not thrown/caught");
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "tests/test-cases/include-inputs/input-templates/required-inputs",
+        preview: true,
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toContain("This GitLab CI configuration is invalid:");
+    expect(e.message).toContain(
+        chalk`\`{blueBright required_inputs}\` input: required value has not been provided`,
+    );
 });
 
 test.concurrent("include-inputs unknown interpolation key (TypeError)", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "tests/test-cases/include-inputs/input-templates/unknown-interpolation-key-1",
-            preview: true,
-        }, writeStreams);
-    } catch (e: any) {
-        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toContain("This GitLab CI configuration is invalid:");
-        expect(e.message).toContain(
-            chalk`unknown interpolation key: \`foo\`.`,
-        );
-        return;
-    }
-
-    throw new Error("Error is expected but not thrown/caught");
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "tests/test-cases/include-inputs/input-templates/unknown-interpolation-key-1",
+        preview: true,
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toContain("This GitLab CI configuration is invalid:");
+    expect(e.message).toContain(
+        chalk`unknown interpolation key: \`foo\`.`,
+    );
 });
 
 test.concurrent("include-inputs unknown interpolation key (AssertionError)", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "tests/test-cases/include-inputs/input-templates/unknown-interpolation-key-2",
-            preview: true,
-        }, writeStreams);
-    } catch (e: any) {
-        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toContain("This GitLab CI configuration is invalid:");
-        expect(e.message).toContain(
-            chalk`unknown interpolation key: \`foo\`.`,
-        );
-        return;
-    }
-
-    throw new Error("Error is expected but not thrown/caught");
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "tests/test-cases/include-inputs/input-templates/unknown-interpolation-key-2",
+        preview: true,
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toContain("This GitLab CI configuration is invalid:");
+    expect(e.message).toContain(
+        chalk`unknown interpolation key: \`foo\`.`,
+    );
 });
 
 test.concurrent("include-inputs defaults", async () => {
@@ -156,50 +138,36 @@ job foo foo:
 });
 
 test.concurrent("include-inputs inputs validation for array", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "tests/test-cases/include-inputs/input-templates/type-validation/array",
-            preview: true,
-        }, writeStreams);
-        expect(true).toBe(false);
-    } catch (e) {
-        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toContain("This GitLab CI configuration is invalid:");
-        expect(e.message).toContain(chalk`\`{blueBright array_input}\` input: provided value is not a {blueBright array}.`);
-    }
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "tests/test-cases/include-inputs/input-templates/type-validation/array",
+        preview: true,
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toContain("This GitLab CI configuration is invalid:");
+    expect(e.message).toContain(chalk`\`{blueBright array_input}\` input: provided value is not a {blueBright array}.`);
 });
 
 test.concurrent("include-inputs inputs validation for string", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "tests/test-cases/include-inputs/input-templates/type-validation/string",
-            preview: true,
-        }, writeStreams);
-        expect(true).toBe(false);
-    } catch (e) {
-        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toContain("This GitLab CI configuration is invalid:");
-        expect(e.message).toContain(chalk`\`{blueBright string_input}\` input: provided value is not a {blueBright string}.`);
-    }
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "tests/test-cases/include-inputs/input-templates/type-validation/string",
+        preview: true,
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toContain("This GitLab CI configuration is invalid:");
+    expect(e.message).toContain(chalk`\`{blueBright string_input}\` input: provided value is not a {blueBright string}.`);
 });
 
 test.concurrent("include-inputs inputs validation for number", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "tests/test-cases/include-inputs/input-templates/type-validation/number",
-            preview: true,
-        }, writeStreams);
-    } catch (e: any) {
-        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toContain("This GitLab CI configuration is invalid:");
-        expect(e.message).toContain(chalk`\`{blueBright number_input}\` input: provided value is not a {blueBright number}.`);
-        return;
-    }
-
-    throw new Error("Error is expected but not thrown/caught");
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "tests/test-cases/include-inputs/input-templates/type-validation/number",
+        preview: true,
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toContain("This GitLab CI configuration is invalid:");
+    expect(e.message).toContain(chalk`\`{blueBright number_input}\` input: provided value is not a {blueBright number}.`);
 });
 
 test.concurrent("include-inputs can skip type validation for a mismatched default type", async () => {
@@ -246,39 +214,27 @@ test.concurrent("include-inputs can skip validation and preserve a provided valu
 });
 
 test.concurrent("include-inputs reports unsupported value types when validation is skipped", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "tests/test-cases/include-inputs/input-templates/type-validation/object",
-            preview: true,
-            skipInputValidation: true,
-        }, writeStreams);
-    } catch (e: any) {
-        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toContain("This GitLab CI configuration is invalid:");
-        expect(e.message).toContain(chalk`\`{blueBright object_input}\` input: provided value has unsupported type {blueBright object}.`);
-        return;
-    }
-
-    throw new Error("Error is expected but not thrown/caught");
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "tests/test-cases/include-inputs/input-templates/type-validation/object",
+        preview: true,
+        skipInputValidation: true,
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toContain("This GitLab CI configuration is invalid:");
+    expect(e.message).toContain(chalk`\`{blueBright object_input}\` input: provided value has unsupported type {blueBright object}.`);
 });
 
 test.concurrent("include-inputs reports null values when validation is skipped", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "tests/test-cases/include-inputs/input-templates/type-validation/null",
-            preview: true,
-            skipInputValidation: true,
-        }, writeStreams);
-    } catch (e: any) {
-        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toContain("This GitLab CI configuration is invalid:");
-        expect(e.message).toContain(chalk`\`{blueBright null_input}\` input: provided value has unsupported type {blueBright null}.`);
-        return;
-    }
-
-    throw new Error("Error is expected but not thrown/caught");
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "tests/test-cases/include-inputs/input-templates/type-validation/null",
+        preview: true,
+        skipInputValidation: true,
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toContain("This GitLab CI configuration is invalid:");
+    expect(e.message).toContain(chalk`\`{blueBright null_input}\` input: provided value has unsupported type {blueBright null}.`);
 });
 
 test.concurrent("include-inputs for type array", async () => {
@@ -347,58 +303,40 @@ scan-website:
 });
 
 test.concurrent("include-inputs inputs validation for boolean", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "tests/test-cases/include-inputs/input-templates/type-validation/boolean",
-            preview: true,
-        }, writeStreams);
-    } catch (e: any) {
-        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toContain("This GitLab CI configuration is invalid:");
-        expect(e.message).toContain(chalk`\`{blueBright boolean_input}\` input: provided value is not a {blueBright boolean}.`);
-        return;
-    }
-
-    throw new Error("Error is expected but not thrown/caught");
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "tests/test-cases/include-inputs/input-templates/type-validation/boolean",
+        preview: true,
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toContain("This GitLab CI configuration is invalid:");
+    expect(e.message).toContain(chalk`\`{blueBright boolean_input}\` input: provided value is not a {blueBright boolean}.`);
 });
 
 test.concurrent("include-inputs inputs validation for unsupported type", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "tests/test-cases/include-inputs/input-templates/type-validation/unsupported",
-            preview: true,
-        }, writeStreams);
-    } catch (e: any) {
-        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toContain("This GitLab CI configuration is invalid:");
-        expect(e.message).toContain(
-            chalk`header:spec:inputs:{blueBright unsupported_type_input} input type unknown value: {blueBright foo}.`,
-        );
-        return;
-    }
-
-    throw new Error("Error is expected but not thrown/caught");
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "tests/test-cases/include-inputs/input-templates/type-validation/unsupported",
+        preview: true,
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toContain("This GitLab CI configuration is invalid:");
+    expect(e.message).toContain(
+        chalk`header:spec:inputs:{blueBright unsupported_type_input} input type unknown value: {blueBright foo}.`,
+    );
 });
 
 test.concurrent("include-inputs options validation", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "tests/test-cases/include-inputs/input-templates/options-validation",
-            preview: true,
-        }, writeStreams);
-    } catch (e: any) {
-        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toContain("This GitLab CI configuration is invalid:");
-        expect(e.message).toContain(
-            chalk`\`{blueBright options_input}\` input: \`{blueBright fizz}\` cannot be used because it is not in the list of allowed options.`,
-        );
-        return;
-    }
-
-    throw new Error("Error is expected but not thrown/caught");
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "tests/test-cases/include-inputs/input-templates/options-validation",
+        preview: true,
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toContain("This GitLab CI configuration is invalid:");
+    expect(e.message).toContain(
+        chalk`\`{blueBright options_input}\` input: \`{blueBright fizz}\` cannot be used because it is not in the list of allowed options.`,
+    );
 });
 
 test.concurrent("include-inputs can skip options validation", async () => {
@@ -441,40 +379,28 @@ scan-website:
 });
 
 test.concurrent("include-inputs options array2 validation", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "tests/test-cases/include-inputs/input-templates/options-array2-validation",
-            preview: true,
-        }, writeStreams);
-    } catch (e: any) {
-        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toContain("This GitLab CI configuration is invalid:");
-        expect(e.message).toContain(
-            chalk`\`{blueBright options_input}\` input: \`{blueBright fizz}\` cannot be used because it is not in the list of allowed options.`,
-        );
-        return;
-    }
-
-    throw new Error("Error is expected but not thrown/caught");
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "tests/test-cases/include-inputs/input-templates/options-array2-validation",
+        preview: true,
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toContain("This GitLab CI configuration is invalid:");
+    expect(e.message).toContain(
+        chalk`\`{blueBright options_input}\` input: \`{blueBright fizz}\` cannot be used because it is not in the list of allowed options.`,
+    );
 });
 
 test.concurrent("include-inputs too many functions in interpolation block", async () => {
     const writeStreams = new WriteStreamsMock();
-    try {
-        await handler({
-            cwd: "tests/test-cases/include-inputs/input-templates/too-many-functions-in-interpolation-block",
-            preview: true,
-        }, writeStreams);
-    } catch (e: any) {
-        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toContain("This GitLab CI configuration is invalid:");
-        expect(e.message).toContain("too many functions in interpolation block.");
-        expect(writeStreams.stderrLines.join("\n")).toContain("interpolation functions is currently not supported");
-        return;
-    }
-
-    throw new Error("Error is expected but not thrown/caught");
+    const e: any = await handler({
+        cwd: "tests/test-cases/include-inputs/input-templates/too-many-functions-in-interpolation-block",
+        preview: true,
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toContain("This GitLab CI configuration is invalid:");
+    expect(e.message).toContain("too many functions in interpolation block.");
+    expect(writeStreams.stderrLines.join("\n")).toContain("interpolation functions is currently not supported");
 });
 
 
@@ -498,22 +424,16 @@ scan-website:
 });
 
 test.concurrent("include-inputs regex validation (invalid)", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "tests/test-cases/include-inputs/input-templates/regex-validation",
-            preview: true,
-        }, writeStreams);
-    } catch (e: any) {
-        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toContain("This GitLab CI configuration is invalid:");
-        expect(e.message).toContain(
-            chalk`\`{blueBright version}\` input: \`{blueBright invalid-version}\` does not match required regex: {blueBright ^v\\d+\\.\\d+\\.\\d+$}.`,
-        );
-        return;
-    }
-
-    throw new Error("Error is expected but not thrown/caught");
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "tests/test-cases/include-inputs/input-templates/regex-validation",
+        preview: true,
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toContain("This GitLab CI configuration is invalid:");
+    expect(e.message).toContain(
+        chalk`\`{blueBright version}\` input: \`{blueBright invalid-version}\` does not match required regex: {blueBright ^v\\d+\\.\\d+\\.\\d+$}.`,
+    );
 });
 
 test.concurrent("include-inputs can skip regex validation", async () => {
@@ -575,38 +495,26 @@ deploy:
 });
 
 test.concurrent("include-inputs regex validation uses RE2 syntax (invalid)", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "tests/test-cases/include-inputs/input-templates/regex-validation-re2-fail",
-            preview: true,
-        }, writeStreams);
-    } catch (e: any) {
-        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toContain(
-            chalk`\`{blueBright word}\` input: \`{blueBright hello world}\` does not match required regex: {blueBright ^[^[:space:]]+$}.`,
-        );
-        return;
-    }
-
-    throw new Error("Error is expected but not thrown/caught");
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "tests/test-cases/include-inputs/input-templates/regex-validation-re2-fail",
+        preview: true,
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toContain(
+        chalk`\`{blueBright word}\` input: \`{blueBright hello world}\` does not match required regex: {blueBright ^[^[:space:]]+$}.`,
+    );
 });
 
 test.concurrent("include-inputs regex validation (invalid pattern)", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "tests/test-cases/include-inputs/input-templates/regex-validation-invalid-pattern",
-            preview: true,
-        }, writeStreams);
-    } catch (e: any) {
-        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toContain("This GitLab CI configuration is invalid:");
-        expect(e.message).toContain(
-            chalk`\`{blueBright version}\` input: regex \`{blueBright ^[unclosed}\` is not a valid regular expression.`,
-        );
-        return;
-    }
-
-    throw new Error("Error is expected but not thrown/caught");
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "tests/test-cases/include-inputs/input-templates/regex-validation-invalid-pattern",
+        preview: true,
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toContain("This GitLab CI configuration is invalid:");
+    expect(e.message).toContain(
+        chalk`\`{blueBright version}\` input: regex \`{blueBright ^[unclosed}\` is not a valid regular expression.`,
+    );
 });

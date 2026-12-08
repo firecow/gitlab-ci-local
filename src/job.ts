@@ -3,7 +3,6 @@ import * as dotenv from "dotenv";
 import fs from "fs-extra";
 import {Readable} from "node:stream";
 import {StringDecoder} from "node:string_decoder";
-import "./global.js";
 import {RE2JS} from "re2js";
 import {Shell, safeBashString} from "./shell.js";
 import {expandText, expandVariables} from "./expand.js";
@@ -24,6 +23,7 @@ import * as yaml from "js-yaml";
 import {Parser} from "./parser.js";
 import {resolveIncludeLocal, validateIncludeLocal} from "./parser-includes.js";
 import {globbySync} from "globby";
+import {matchAllRE2JS} from "./re2js-match.js";
 import terminalLink from "terminal-link";
 import * as crypto from "node:crypto";
 import * as path from "node:path";
@@ -815,7 +815,7 @@ If you know what you're doing and would like to suppress this warning, use one o
         if (this.jobData["coverage"]) {
             const content = await fs.readFile(`${argv.cwd}/${argv.stateDir}/output/${safeJobName}.log`, "utf8");
             const regex = RE2JS.compile(this.jobData["coverage"].replace(/^\//, "").replace(/\/$/, ""), RE2JS.MULTILINE);
-            const lastMatch = Array.from(content.matchAllRE2JS(regex)).at(-1);
+            const lastMatch = Array.from(matchAllRE2JS(content, regex)).at(-1);
             this._coveragePercent = /\d+(?:\.\d+)?/.exec(lastMatch?.[1] ?? lastMatch?.[0] ?? "")?.[0] ?? "0";
         }
     }
@@ -1093,7 +1093,7 @@ If you know what you're doing and would like to suppress this warning, use one o
 
             for (const [key, val] of Object.entries(expanded)) {
                 // Replacing `'` with `'\''` to correctly handle single quotes(if `val` contains `'`) in shell commands
-                const escaped = val.toString().replaceAll("'", String.raw`'\''`);
+                const escaped = val.replaceAll("'", String.raw`'\''`);
                 dockerCmd += `  -e '${key}=${escaped}' \\\n`;
             }
 
@@ -1696,7 +1696,7 @@ If you know what you're doing and would like to suppress this warning, use one o
 
         for (const [key, val] of Object.entries(expanded)) {
             // Replacing `'` with `'\''` to correctly handle single quotes(if `val` contains `'`) in shell commands
-            const escaped = val.toString().replaceAll("'", String.raw`'\''`);
+            const escaped = val.replaceAll("'", String.raw`'\''`);
             dockerCmd += `  -e '${key}=${escaped}' \\\n`;
         }
 

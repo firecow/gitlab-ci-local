@@ -1,4 +1,4 @@
-import "../src/global";
+import {matchAllRE2JS} from "../src/re2js-match.js";
 import {RE2JS} from "re2js";
 
 const tests = [
@@ -50,11 +50,9 @@ const tests = [
 ];
 
 describe("matchAllRE2JS should behave similarly to matchAll", () => {
-    tests.forEach((t) => {
-        test(t.description, () => {
-            const matchAll = Array.from(t.paragraph.matchAll(new RegExp(t.regexp, "g")));
-            const matchAllRE2JS = Array.from(t.paragraph.matchAllRE2JS(RE2JS.compile(t.regexp)));
-            expect(matchAllRE2JS).toStrictEqual(matchAll);
-        });
+    test.each(tests)("$description", (t) => {
+        const matchAll = Array.from(t.paragraph.matchAll(new RegExp(t.regexp, "g")));
+        const matches = Array.from(matchAllRE2JS(t.paragraph, RE2JS.compile(t.regexp)));
+        expect(matches).toStrictEqual(matchAll);
     });
 });

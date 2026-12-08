@@ -2,7 +2,6 @@ import {vi} from "vitest";
 import {WriteStreamsMock} from "../src/write-streams.js";
 import chalk from "chalk-template";
 import {handler} from "../src/handler.js";
-import assert from "assert";
 import {AssertionError} from "assert";
 import fs from "fs-extra";
 
@@ -26,34 +25,26 @@ test.concurrent("--completion", async () => {
 });
 
 test.concurrent("something/unknown-directory (non-existing dir)", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "something/unknown-directory",
-        }, writeStreams);
-        expect(true).toBe(false);
-    } catch (e) {
-        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toBe(chalk`${process.cwd()}/something/unknown-directory is not a directory`);
-    }
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "something/unknown-directory",
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toBe(chalk`${process.cwd()}/something/unknown-directory is not a directory`);
 });
 
 test.concurrent("docs (no .gitlab-ci.yml)", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "docs",
-        }, writeStreams);
-        expect(true).toBe(false);
-    } catch (e) {
-        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toBe(chalk`${process.cwd()}/docs/.gitlab-ci.yml could not be found`);
-    }
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "docs",
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toBe(chalk`${process.cwd()}/docs/.gitlab-ci.yml could not be found`);
 });
 
 test.concurrent("empty .gitlab-ci.yml", async () => {
     const writeStreams = new WriteStreamsMock();
-    await handler({
+    await expect(handler({
         file: dummyGitlabCiYmlPath,
-    }, writeStreams);
+    }, writeStreams)).resolves.toBeUndefined();
 });

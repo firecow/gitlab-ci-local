@@ -65,14 +65,7 @@
         "eslint/no-underscore-dangle": "off",
         "eslint/no-await-in-loop": "off",
         "eslint/no-eval": "off",
-        "eslint/no-extend-native": "off",
         "typescript/no-extraneous-class": "off",
-        "typescript/no-unsafe-type-assertion": "off",
-        "typescript/no-unnecessary-type-conversion": "off",
-        "import/no-unassigned-import": "off",
-        "promise/always-return": "off",
-        "vitest/no-conditional-expect": "off",
-        "vitest/expect-expect": "off",
-        "vitest/valid-title": "off"
+        "typescript/no-unsafe-type-assertion": "off"
     }
 }

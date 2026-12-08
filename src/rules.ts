@@ -1,4 +1,4 @@
-import "./global.js";
+import {matchRE2JS} from "./re2js-match.js";
 import {RE2JS} from "re2js";
 import chalk from "chalk-template";
 import assert from "node:assert";
@@ -81,8 +81,8 @@ export function evaluateRuleIf (ruleIf: string | undefined, envs: {[key: string]
 
     // Scenario when RHS is a <regex>
     // https://regexr.com/85sjo
-    const pattern1 = /(?:(?<!\s)|(?<=\/[igmsuy]*\s))\s*(?<operator>(?:=~)|(?:!~))\s*\/(?<rhs>(?:\\.|[^\\])+?)\/(?<flags>[igmsuy]*)(\s|$|\))/g;
-    evalStr = evalStr.replaceAll(pattern1, (_, operator, rhs, flags, remainingTokens) => {
+    const pattern1 = /(?<lhs>null|"(?:[^"\\]|\\.)*")\s*(?<operator>(?:=~)|(?:!~))\s*\/(?<rhs>(?:\\.|[^\\])+?)\/(?<flags>[igmsuy]*)(\s|$|\))/g;
+    evalStr = evalStr.replaceAll(pattern1, (_, lhs, operator, rhs, flags, remainingTokens) => {
         let _operator;
         switch (operator) {
             case "=~":
@@ -103,14 +103,15 @@ export function evaluateRuleIf (ruleIf: string | undefined, envs: {[key: string]
             "as rhs contains unescaped quote",
         ];
         assert.ok(!containsNonEscapedSlash, assertMsg.join("\n"));
+        if (lhs === "null") return `${operator === "=~" ? "false" : "true"}${remainingTokens}`;
         const flagsBinary = flagsToBinary(flags);
-        return `.matchRE2JS(RE2JS.compile(${_rhs}, ${flagsBinary})) ${_operator} null${remainingTokens}`;
+        return `matchRE2JS(${lhs}, RE2JS.compile(${_rhs}, ${flagsBinary})) ${_operator} null${remainingTokens}`;
     });
 
     // Scenario when RHS is surrounded by single/double-quotes
     // https://regexr.com/85t0g
-    const pattern2 = /(?<!\s)\s*(?<operator>=~|!~)\s*(["'])(?<rhs>(?:\\.|[^\\])*?)\2/g;
-    evalStr = evalStr.replaceAll(pattern2, (_, operator, __, quotedRhs) => {
+    const pattern2 = /(?<lhs>null|"(?:[^"\\]|\\.)*")\s*(?<operator>=~|!~)\s*(["'])(?<rhs>(?:\\.|[^\\])*?)\3/g;
+    evalStr = evalStr.replaceAll(pattern2, (_, lhs, operator, __, quotedRhs) => {
         const rhs = JSON.parse(`"${quotedRhs}"`); // strings and variable values are JSON string literals by now
         let _operator;
         switch (operator) {
@@ -131,7 +132,7 @@ export function evaluateRuleIf (ruleIf: string | undefined, envs: {[key: string]
             // See https://docs.gitlab.com/ci/jobs/job_rules/#unexpected-behavior-from-regular-expression-matching-with-
 
             // This is a weird construction, as the lhs string will be prepended, and we have to be able to use it as a parameter of includes
-            return `?.split().some((lhs) => ${JSON.stringify(rhs)}.includes(lhs)) ${operator === "=~" ? "!==" : "==="} false`;
+            return `${lhs}?.split().some((lhs) => ${JSON.stringify(rhs)}.includes(lhs)) ${operator === "=~" ? "!==" : "==="} false`;
         }
 
         const regex = /\/(?<pattern>.*)\/(?<flags>[igmsuy]*)/;
@@ -140,20 +141,21 @@ export function evaluateRuleIf (ruleIf: string | undefined, envs: {[key: string]
             const escapedPattern = JSON.stringify(pattern);
             return `RE2JS.compile(${escapedPattern}, ${flagsBinary})`;
         });
-        return `.matchRE2JS(${_rhs}) ${_operator} null`;
+        if (lhs === "null") return operator === "=~" ? "false" : "true";
+        return `matchRE2JS(${lhs}, ${_rhs}) ${_operator} null`;
     });
 
     evalStr = evalStr.replaceAll(/(?:(?<![\w"'])null|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\s*(=~|!~)\s*null\b/g, (_, operator) => operator === "=~" ? "false" : "true");
-    evalStr = evalStr.replaceAll(/null.matchRE2JS\(.+?\)\s*!=\s*null/g, "false");
-    evalStr = evalStr.replaceAll(/null.matchRE2JS\(.+?\)\s*==\s*null/g, "true");
 
     evalStr = evalStr.trim();
 
     let res;
     try {
         (globalThis as any).RE2JS = RE2JS;
+        (globalThis as any).matchRE2JS = matchRE2JS;
         res = (0, eval)(evalStr); // indirect eval
         delete (globalThis as any).RE2JS;
+        delete (globalThis as any).matchRE2JS;
     } catch {
         const assertMsg = [
             "Error attempting to evaluate the following rules:",

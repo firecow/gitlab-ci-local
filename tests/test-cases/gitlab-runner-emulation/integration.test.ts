@@ -27,18 +27,14 @@ afterEach(async () => {
 });
 
 test.concurrent("--container-emulate some_unexisting_runner", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "tests/test-cases/container-executable",
-            containerEmulate: "some_unexisting_runner",
-            stateDir: ".gitlab-ci-local-emulate-unexisting-runner",
-        }, writeStreams, jobs);
-
-        expect(true).toBe(false);
-    } catch (e: unknown) {
-        expect((e as Error).message).toContain("Invalid gitlab runner to emulate.");
-    }
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "tests/test-cases/container-executable",
+        containerEmulate: "some_unexisting_runner",
+        stateDir: ".gitlab-ci-local-emulate-unexisting-runner",
+    }, writeStreams, jobs).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(Error);
+    expect((e as Error).message).toContain("Invalid gitlab runner to emulate.");
 });
 
 test.concurrent("should contains memory config when emulating valid runner", async () => {

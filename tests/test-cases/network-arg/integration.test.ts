@@ -4,7 +4,6 @@ import {Job, cleanupJobResources} from "../../../src/job.js";
 import chalk from "chalk-template";
 import {initSpawnSpy, initBashSpy} from "../../mocks/utils.mock.js";
 import {WhenStatics} from "../../mocks/when-statics.js";
-import assert from "assert";
 import {AssertionError} from "assert";
 
 let jobs: Job[] = [];
@@ -39,17 +38,14 @@ test("network-host <test-job>", async () => {
 });
 
 test("network-host <service-job>", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "tests/test-cases/network-arg",
-            job: ["service-job"],
-            network: ["host"],
-        }, writeStreams, jobs);
-    } catch (e) {
-        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toBe(chalk`Cannot add service network alias with network mode 'host'`);
-    }
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "tests/test-cases/network-arg",
+        job: ["service-job"],
+        network: ["host"],
+    }, writeStreams, jobs).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toBe(chalk`Cannot add service network alias with network mode 'host'`);
 });
 
 test("network-none <test-job>", async () => {
@@ -71,17 +67,14 @@ test("network-none <test-job>", async () => {
 });
 
 test("network-none <service-job>", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "tests/test-cases/network-arg",
-            job: ["service-job"],
-            network: ["none"],
-        }, writeStreams, jobs);
-    } catch (e) {
-        assert.ok(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toBe(chalk`Cannot add service network alias with network mode 'none'`);
-    }
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "tests/test-cases/network-arg",
+        job: ["service-job"],
+        network: ["none"],
+    }, writeStreams, jobs).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toBe(chalk`Cannot add service network alias with network mode 'none'`);
 });
 
 test("network-custom <test-job>", async () => {
