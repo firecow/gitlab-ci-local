@@ -20,7 +20,7 @@ test.concurrent("include:project with a wildcard file path includes every match"
     const jobNames = writeStreams.stdoutLines
         .filter(l => /^(build|test)\s/.test(l))
         .map(l => l.split(/\s+/)[0])
-        .sort();
+        .toSorted();
 
     expect(jobNames).toEqual(["build", "test"]);
 });

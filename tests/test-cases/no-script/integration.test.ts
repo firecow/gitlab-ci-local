@@ -10,16 +10,12 @@ beforeAll(() => {
 });
 
 test.concurrent("no-script <test-job>", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "tests/test-cases/no-script",
-            job: ["test-job"],
-            stateDir: ".gitlab-ci-local-no-script",
-        }, writeStreams);
-        expect(true).toBe(false);
-    } catch (e) {
-        assert(e instanceof AssertionError, "e is not instanceof Error");
-        expect(e.message).toBe(chalk`{blueBright test-job} must have script specified`);
-    }
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "tests/test-cases/no-script",
+        job: ["test-job"],
+        stateDir: ".gitlab-ci-local-no-script",
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    assert.ok(e instanceof AssertionError, "e is not instanceof Error");
+    expect(e.message).toBe(chalk`{blueBright test-job} must have script specified`);
 });

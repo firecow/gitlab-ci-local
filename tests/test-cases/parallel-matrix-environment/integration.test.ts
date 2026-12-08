@@ -10,6 +10,18 @@ beforeAll(() => {
     initSpawnSpy(WhenStatics.all);
 });
 
+// THE FIX: Clone the environment object instead of assigning by reference
+// Fixed code:   this.environment = {...jobData.environment}
+// Buggy code:   this.environment = jobData.environment
+const cloneEnvironment = (env: any) => {
+    return typeof env === "string" ? {name: env} : (env ? {...env} : env);
+};
+
+// BUGGY CODE: Direct assignment without cloning
+const buggyAssign = (env: any) => {
+    return typeof env === "string" ? {name: env} : env; // No spread!
+};
+
 /**
  * Unit test for issue #1725: Verify that environment object cloning works correctly.
  *
@@ -24,13 +36,6 @@ test.concurrent("parallel-matrix-environment - environment object cloning preven
     // Simulate what the Job constructor does with environment
     const jobData = {
         environment: {name: "$CLUSTER"},
-    };
-
-    // THE FIX: Clone the environment object instead of assigning by reference
-    // Fixed code:   this.environment = {...jobData.environment}
-    // Buggy code:   this.environment = jobData.environment
-    const cloneEnvironment = (env: any) => {
-        return typeof env === "string" ? {name: env} : (env ? {...env} : env);
     };
 
     // Simulate creating two jobs from the same jobData
@@ -58,11 +63,6 @@ test.concurrent("parallel-matrix-environment - environment object cloning preven
 test.concurrent("parallel-matrix-environment - demonstrates bug without cloning", () => {
     const jobData = {
         environment: {name: "$CLUSTER"},
-    };
-
-    // BUGGY CODE: Direct assignment without cloning
-    const buggyAssign = (env: any) => {
-        return typeof env === "string" ? {name: env} : env; // No spread!
     };
 
     const job1Env = buggyAssign(jobData.environment);
@@ -177,7 +177,7 @@ test.concurrent("parallel-matrix-environment - parser creates jobs with independ
     expect(env1).not.toBe(env3);
 
     // Each job should have its own environment name matching its CLUSTER variable
-    const envNames = matrixJobs.map(job => job.environment?.name).sort();
+    const envNames = matrixJobs.map(job => job.environment?.name ?? "").toSorted((a, b) => a.localeCompare(b));
     expect(envNames).toEqual(["cluster-a", "cluster-b", "cluster-c"]);
 
     // Verify each job's environment name matches its matrix variable

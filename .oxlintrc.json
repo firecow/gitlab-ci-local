@@ -1,0 +1,71 @@
+{
+    "$schema": "./node_modules/oxlint/configuration_schema.json",
+    "plugins": [
+        "eslint",
+        "typescript",
+        "unicorn",
+        "oxc",
+        "import",
+        "node",
+        "promise",
+        "vitest"
+    ],
+    "jsPlugins": [
+        "@stylistic/eslint-plugin"
+    ],
+    "categories": {
+        "correctness": "error",
+        "suspicious": "error",
+        "perf": "error"
+    },
+    "options": {
+        "typeAware": true,
+        "typeCheck": true,
+        "reportUnusedDisableDirectives": "error"
+    },
+    "ignorePatterns": [
+        "**/*.js",
+        "**/.gitlab-ci-local/**"
+    ],
+    "rules": {
+        "@stylistic/semi": "error",
+        "@stylistic/quotes": "error",
+        "@stylistic/comma-dangle": [
+            "error",
+            "always-multiline"
+        ],
+        "@stylistic/object-curly-spacing": "error",
+        "@stylistic/space-before-function-paren": "error",
+        "@stylistic/space-before-blocks": "error",
+        "@stylistic/space-infix-ops": "error",
+        "@stylistic/member-delimiter-style": "error",
+        "@stylistic/indent": [
+            "error",
+            4
+        ],
+        "@stylistic/operator-linebreak": [
+            "error",
+            "after"
+        ],
+        "@stylistic/type-annotation-spacing": [
+            "error"
+        ],
+        "@stylistic/function-call-spacing": [
+            "error"
+        ],
+        "@stylistic/comma-spacing": [
+            "error"
+        ],
+        "@stylistic/keyword-spacing": "error",
+        "@stylistic/space-in-parens": "error",
+        "@stylistic/no-trailing-spaces": "error",
+        "@stylistic/no-multi-spaces": "error",
+        "@stylistic/arrow-spacing": "error",
+        "@stylistic/key-spacing": "error",
+        "eslint/no-underscore-dangle": "off",
+        "eslint/no-await-in-loop": "off",
+        "eslint/no-eval": "off",
+        "typescript/no-extraneous-class": "off",
+        "typescript/no-unsafe-type-assertion": "off"
+    }
+}

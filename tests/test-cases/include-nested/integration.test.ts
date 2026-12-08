@@ -1,7 +1,7 @@
 import {WriteStreamsMock} from "../../../src/write-streams.js";
 import {handler} from "../../../src/handler.js";
 import {initSpawnSpy} from "../../mocks/utils.mock.js";
-import assert, {AssertionError} from "assert";
+import {AssertionError} from "assert";
 import {WhenStatics} from "../../mocks/when-statics.js";
 import chalk from "chalk-template";
 import {ParserIncludes} from "../../../src/parser-includes.js";
@@ -16,71 +16,53 @@ beforeEach(() => {
 
 test("include-nested 150 nested include", async () => {
     const writeStreams = new WriteStreamsMock();
-    await handler({
+    await expect(handler({
         cwd: "tests/test-cases/include-nested",
         file: ".150-nested-include-gitlab-ci.yml",
         preview: true,
-    }, writeStreams);
+    }, writeStreams)).resolves.toBeUndefined();
 
 });
 
 test("include-nested 151 nested include", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "tests/test-cases/include-nested",
-            file: ".151-nested-include-gitlab-ci.yml",
-            preview: true,
-        }, writeStreams);
-    } catch (e: any) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toEqual(chalk`This GitLab CI configuration is invalid: Maximum of {blueBright 150} nested includes are allowed!. This limit can be increased with the --maximum-includes cli flags.`);
-        return;
-    }
-
-    throw new Error("Error is expected but not thrown/caught");
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "tests/test-cases/include-nested",
+        file: ".151-nested-include-gitlab-ci.yml",
+        preview: true,
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toEqual(chalk`This GitLab CI configuration is invalid: Maximum of {blueBright 150} nested includes are allowed!. This limit can be increased with the --maximum-includes cli flags.`);
 });
 
 test("include-nested 150 complex nested include", async () => {
     const writeStreams = new WriteStreamsMock();
-    await handler({
+    await expect(handler({
         cwd: "tests/test-cases/include-nested",
         file: ".150-complex-nested-include-gitlab-ci.yml",
         preview: true,
-    }, writeStreams);
+    }, writeStreams)).resolves.toBeUndefined();
 });
 
 test("include-nested 151 complex nested include", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "tests/test-cases/include-nested",
-            file: ".151-complex-nested-include-gitlab-ci.yml",
-            preview: true,
-        }, writeStreams);
-    } catch (e: any) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toEqual(chalk`This GitLab CI configuration is invalid: Maximum of {blueBright 150} nested includes are allowed!. This limit can be increased with the --maximum-includes cli flags.`);
-        return;
-    }
-
-    throw new Error("Error is expected but not thrown/caught");
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "tests/test-cases/include-nested",
+        file: ".151-complex-nested-include-gitlab-ci.yml",
+        preview: true,
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toEqual(chalk`This GitLab CI configuration is invalid: Maximum of {blueBright 150} nested includes are allowed!. This limit can be increased with the --maximum-includes cli flags.`);
 });
 
 test("include-nested maximumIncludes args", async () => {
-    try {
-        const writeStreams = new WriteStreamsMock();
-        await handler({
-            cwd: "tests/test-cases/include-nested",
-            file: ".151-complex-nested-include-gitlab-ci.yml",
-            maximumIncludes: 3,
-            preview: true,
-        }, writeStreams);
-    } catch (e: any) {
-        assert(e instanceof AssertionError, "e is not instanceof AssertionError");
-        expect(e.message).toEqual(chalk`This GitLab CI configuration is invalid: Maximum of {blueBright 3} nested includes are allowed!. This limit can be increased with the --maximum-includes cli flags.`);
-        return;
-    }
-
-    throw new Error("Error is expected but not thrown/caught");
+    const writeStreams = new WriteStreamsMock();
+    const e: any = await handler({
+        cwd: "tests/test-cases/include-nested",
+        file: ".151-complex-nested-include-gitlab-ci.yml",
+        maximumIncludes: 3,
+        preview: true,
+    }, writeStreams).then(() => null, (error: unknown) => error);
+    expect(e).toBeInstanceOf(AssertionError);
+    expect(e.message).toEqual(chalk`This GitLab CI configuration is invalid: Maximum of {blueBright 3} nested includes are allowed!. This limit can be increased with the --maximum-includes cli flags.`);
 });

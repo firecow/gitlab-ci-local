@@ -27,19 +27,19 @@ async function verifyLogs ({maxJobNamePadding, expectedJobNamePadding, stateDir}
 }
 
 test.concurrent("logs - maxJobNamePadding set to 0", async () => {
-    await verifyLogs({maxJobNamePadding: 0, expectedJobNamePadding: 0, stateDir: ".gitlab-ci-local-log-padding-0"});
+    await expect(verifyLogs({maxJobNamePadding: 0, expectedJobNamePadding: 0, stateDir: ".gitlab-ci-local-log-padding-0"})).resolves.toBeUndefined();
 });
 
 test.concurrent("logs - maxJobNamePadding set to 30", async () => {
-    await verifyLogs({maxJobNamePadding: 30, expectedJobNamePadding: 20, stateDir: ".gitlab-ci-local-log-padding-30"});
+    await expect(verifyLogs({maxJobNamePadding: 30, expectedJobNamePadding: 20, stateDir: ".gitlab-ci-local-log-padding-30"})).resolves.toBeUndefined();
 });
 
 test.concurrent("logs - maxJobNamePadding unset", async () => {
-    await verifyLogs({maxJobNamePadding: undefined, expectedJobNamePadding: 33, stateDir: ".gitlab-ci-local-log-padding-unset"});
+    await expect(verifyLogs({maxJobNamePadding: undefined, expectedJobNamePadding: 33, stateDir: ".gitlab-ci-local-log-padding-unset"})).resolves.toBeUndefined();
 });
 
 test.concurrent("logs - maxJobNamePadding set to 100", async () => {
-    await verifyLogs({maxJobNamePadding: 100, expectedJobNamePadding: 33, stateDir: ".gitlab-ci-local-log-padding-100"});
+    await expect(verifyLogs({maxJobNamePadding: 100, expectedJobNamePadding: 33, stateDir: ".gitlab-ci-local-log-padding-100"})).resolves.toBeUndefined();
 });
 
 test.concurrent("logs - log padding should only take needs and targeted jobs into account", async () => {

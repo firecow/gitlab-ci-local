@@ -7,17 +7,17 @@ const loadStateYML = async (stateFile: string): Promise<any> => {
         return {};
     }
     const stateFileContent = await fs.readFile(stateFile, "utf8");
-    return yaml.load(stateFileContent) || {};
+    return yaml.load(stateFileContent) ?? {};
 };
 
 const getPipelineIid = async (cwd: string, stateDir: string) => {
     const stateFile = `${cwd}/${stateDir}/state.yml`;
     const ymlData = await loadStateYML(stateFile);
 
-    return ymlData["pipelineIid"] ? ymlData["pipelineIid"] : 0;
+    return ymlData["pipelineIid"] ?? 0;
 };
 
-const incrementPipelineIid = async (cwd: string, stateDir: string): Promise<number> => {
+const incrementPipelineIid = (cwd: string, stateDir: string): Promise<number> => {
     const stateFile = `${cwd}/${stateDir}/state.yml`;
     const lockPath = `${cwd}/${stateDir}/state.lock`;
 

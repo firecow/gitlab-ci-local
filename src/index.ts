@@ -21,26 +21,31 @@ const jobs: Job[] = [];
 
 let cleanupAndExitPromise: Promise<void> | null = null;
 
-async function cleanupAndExit (code: number) {
+function cleanupAndExit (code: number) {
     // First caller's exit code wins — subsequent callers join the in-flight cleanup.
-    if (cleanupAndExitPromise) return cleanupAndExitPromise;
-    cleanupAndExitPromise = cleanupJobResources(jobs).finally(() => process.exit(code));
+    cleanupAndExitPromise ??= cleanupJobResources(jobs).finally(() => process.exit(code));
     return cleanupAndExitPromise;
 }
 
-process.on("SIGINT", () => cleanupAndExit(130));
-process.on("SIGTERM", () => cleanupAndExit(143));
-process.on("SIGHUP", () => cleanupAndExit(129));
+process.on("SIGINT", () => {
+    void cleanupAndExit(130);
+});
+process.on("SIGTERM", () => {
+    void cleanupAndExit(143);
+});
+process.on("SIGHUP", () => {
+    void cleanupAndExit(129);
+});
 
 // Graceful shutdown for nodemon
-process.on("SIGUSR2", async () => {
-    if (!cleanupAndExitPromise) await cleanupJobResources(jobs);
+process.on("SIGUSR2", () => {
+    if (!cleanupAndExitPromise) void cleanupJobResources(jobs);
 });
 
 (() => {
     const gclVariableEnvVars = stripGclVariableEnvVars(process.env);
     const yparser = yargs(process.argv.slice(2));
-    yparser.parserConfiguration({"greedy-arrays": false})
+    void yparser.parserConfiguration({"greedy-arrays": false})
         .showHelpOnFail(false)
         .version(packageJson.version)
         .wrap(yparser.terminalWidth?.())
@@ -57,7 +62,7 @@ process.on("SIGUSR2", async () => {
                     if (e instanceof AssertionError) {
                         process.stderr.write(chalk`{red ${e.message.trim()}}\n`);
                     } else if (e instanceof AggregateError) {
-                        e.errors.forEach((aggE) => process.stderr.write(chalk`{red ${aggE.stack ?? aggE}}\n`));
+                        for (const aggE of e.errors) process.stderr.write(chalk`{red ${aggE.stack ?? aggE}}\n`);
                     } else {
                         process.stderr.write(chalk`{red ${e.stack ?? e}}\n`);
                     }
@@ -401,23 +406,21 @@ process.on("SIGUSR2", async () => {
             description: "Start a local docker registry and configure gitlab-ci-local containers to use that by default",
         })
         .completion("completion", false, (current: string, yargsArgv: any, completionFilter: any, done: (completions: string[]) => any) => {
-            try {
-                if (current.startsWith("-")) {
-                    completionFilter();
-                } else {
-                    injectGclVariableEnvVars(yargsArgv, gclVariableEnvVars);
-                    Argv.build({...yargsArgv, autoCompleting: true})
-                        .then(argv => state.getPipelineIid(argv.cwd, argv.stateDir).then(pipelineIid => ({argv, pipelineIid})))
-                        .then(({argv, pipelineIid}) => Parser.create(argv, new WriteStreamsMock(), pipelineIid, []))
-                        .then((parser) => {
-                            const jobNames = [...parser.jobs.values()].filter((j) => j.when != "never").map((j) => j.name);
-                            done(jobNames);
-                        })
-                        .catch(() => done(["Parser-Failed!"]));
-                }
-            } catch {
-                return ["Parser-Failed!"];
+            if (current.startsWith("-")) {
+                completionFilter();
+                return;
             }
+            void (async () => {
+                try {
+                    injectGclVariableEnvVars(yargsArgv, gclVariableEnvVars);
+                    const argv = await Argv.build({...yargsArgv, autoCompleting: true});
+                    const pipelineIid = await state.getPipelineIid(argv.cwd, argv.stateDir);
+                    const parser = await Parser.create(argv, new WriteStreamsMock(), pipelineIid, []);
+                    done([...parser.jobs.values()].filter((j) => j.when !== "never").map((j) => j.name));
+                } catch {
+                    done(["Parser-Failed!"]);
+                }
+            })();
 
         })
         .parse();
