@@ -42,25 +42,25 @@ export function getRulesResult (opt: RuleResultOpt, gitData: GitData, jobWhen: s
     return {when, allowFailure, variables: ruleVariable, needs: ruleNeeds};
 }
 
+const flagsToBinary = (flags: string): number => {
+    let binary = 0;
+    if (flags.includes("i")) {
+        binary |= RE2JS.CASE_INSENSITIVE;
+    }
+    if (flags.includes("s")) {
+        binary |= RE2JS.DOTALL;
+    }
+    if (flags.includes("m")) {
+        binary |= RE2JS.MULTILINE;
+    }
+    return binary;
+};
+
 export function evaluateRuleIf (ruleIf: string | undefined, envs: {[key: string]: string}): boolean {
     if (ruleIf === undefined) return true;
     assert.ok(typeof ruleIf === "string", chalk`This GitLab CI configuration is invalid: {blueBright rules:if} must be a string, but got {red ${JSON.stringify(ruleIf)}}`);
     assert.ok(!/\$\{\w+\}/.test(ruleIf), chalk`rules:rule if invalid expression syntax: {blueBright ${ruleIf}}\nuse {green $VAR} not {red \${VAR\}} in rules:if`);
     let evalStr = ruleIf;
-
-    const flagsToBinary = (flags: string): number => {
-        let binary = 0;
-        if (flags.includes("i")) {
-            binary |= RE2JS.CASE_INSENSITIVE;
-        }
-        if (flags.includes("s")) {
-            binary |= RE2JS.DOTALL;
-        }
-        if (flags.includes("m")) {
-            binary |= RE2JS.MULTILINE;
-        }
-        return binary;
-    };
 
     // GitLab reads quoted strings and variable values as plain text, without escape sequences.
     // Turn every one of them into a JSON string literal, so eval sees exactly that text.

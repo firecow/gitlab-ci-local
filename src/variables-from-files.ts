@@ -22,6 +22,15 @@ export interface CICDVariable {
     }[];
 }
 
+const unpack = (v: any): {values: any; type: "file" | "variable" | null} => {
+    if (typeof v === "string") {
+        return {values: {"*": v}, type: null};
+    }
+    v.type = v.type ?? "variable";
+
+    return v;
+};
+
 export class VariablesFromFiles {
 
     static async init (argv: Argv, writeStreams: WriteStreams, gitData: GitData): Promise<{[name: string]: CICDVariable}> {
@@ -63,14 +72,6 @@ export class VariablesFromFiles {
             assert.ok(unknownKeys.length === 0, `${homeVariablesFile} has unknown top-level keys ${unknownKeys.join(", ")}, move them under global:, group: or project:`);
         }
 
-        const unpack = (v: any): {values: any; type: "file" | "variable" | null} => {
-            if (typeof v === "string") {
-                return {values: {"*": v}, type: null};
-            }
-            v.type = v.type ?? "variable";
-
-            return v;
-        };
         const addToVariables = (key: string, val: any, scopePriority: number, isDotEnv = false) => {
             const {type, values} = unpack(val);
             for (const [matcher, content] of Object.entries(values)) {

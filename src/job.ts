@@ -92,6 +92,20 @@ export type JobRule = {
     needs?: any[];
 };
 
+const onLines = (readable: Readable, onLine: (line: string) => void) => {
+    const decoder = new StringDecoder("utf8");
+    let rest = "";
+    readable.on("data", (chunk: Buffer) => {
+        const lines = (rest + decoder.write(chunk)).split(/\r?\n/);
+        rest = lines.pop() ?? "";
+        lines.forEach(onLine);
+    });
+    readable.on("end", () => {
+        rest += decoder.end();
+        if (rest) onLine(rest);
+    });
+};
+
 export class Job {
     private generateJobId (): number {
         return Math.floor(Math.random() * 1000000);
@@ -1199,20 +1213,6 @@ If you know what you're doing and would like to suppress this warning, use one o
         };
 
         const quiet = this.argv.quiet;
-
-        const onLines = (readable: Readable, onLine: (line: string) => void) => {
-            const decoder = new StringDecoder("utf8");
-            let rest = "";
-            readable.on("data", (chunk: Buffer) => {
-                const lines = (rest + decoder.write(chunk)).split(/\r?\n/);
-                rest = lines.pop() ?? "";
-                lines.forEach(onLine);
-            });
-            readable.on("end", () => {
-                rest += decoder.end();
-                if (rest) onLine(rest);
-            });
-        };
 
         return new Promise<number>((resolve, reject) => {
             if (!quiet) {
