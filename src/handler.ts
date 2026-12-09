@@ -10,7 +10,7 @@ import {WriteStreams} from "./write-streams.js";
 import {cleanupJobResources, Job} from "./job.js";
 import {prettyHrtime} from "./pretty-hrtime.js";
 import {rsyncTrackedFiles} from "./rsync-tracked-files.js";
-import {startDockerRegistry, stopDockerRegistry} from "./docker-registry.js";
+import {startDockerRegistry} from "./docker-registry.js";
 import {Argv} from "./argv.js";
 import assert from "node:assert";
 
@@ -111,8 +111,5 @@ export async function handler (args: any, writeStreams: WriteStreams, jobs: Job[
     }
     writeStreams.flush();
 
-    if (argv.registry) {
-        await stopDockerRegistry(argv.containerExecutable);
-    }
     return cleanupJobResources(jobs);
 }
