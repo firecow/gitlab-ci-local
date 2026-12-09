@@ -71,47 +71,6 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run unused-deps
 
-  diagnose-ubuntu-26:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-24.04, snapshotter: default }
-          - { os: ubuntu-26.04, snapshotter: default }
-          - { os: ubuntu-26.04, snapshotter: "false" }
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.5
-      - run: bun install --frozen-lockfile
-      - name: Disable containerd snapshotter
-        if: matrix.snapshotter == 'false'
-        run: |
-          echo '{"features": {"containerd-snapshotter": false}}' | sudo tee /etc/docker/daemon.json
-          sudo systemctl restart docker
-      - name: Environment
-        run: |
-          nproc; grep -m1 'model name' /proc/cpuinfo; free -g | head -2
-          docker version --format 'docker {{.Server.Version}}'
-          docker info --format '{{.Driver}} {{json .DriverStatus}}'
-      - name: Benchmark
-        run: |
-          docker pull -q docker.io/library/alpine > /dev/null
-          start=$SECONDS; for i in $(seq 20); do docker run --rm docker.io/library/alpine true; done; echo "BENCH run-rm x20: $((SECONDS - start))s"
-          docker volume create bench > /dev/null
-          id=$(docker create -v bench:/v docker.io/library/alpine true)
-          start=$SECONDS; docker cp . "$id:/v/"; echo "BENCH docker-cp repo: $((SECONDS - start))s"
-          docker rm -v "$id" > /dev/null
-          start=$SECONDS; bun src/index.ts --cwd tests/test-cases/services build-job > /tmp/gcl.out; echo "BENCH gcl build-job: $((SECONDS - start))s"
-          grep -E 'copied to docker volumes|healthcheck passed|finished in' /tmp/gcl.out
-      - name: Services test file
-        run: |
-          start=$SECONDS
-          if bunx vitest run tests/test-cases/services > /tmp/vitest.out 2>&1; then echo "BENCH services vitest PASS: $((SECONDS - start))s"; else echo "BENCH services vitest FAIL: $((SECONDS - start))s"; fi
-          grep -E 'services <|Tests ' /tmp/vitest.out
-
   test:
     runs-on: ubuntu-26.04
     steps:
@@ -122,6 +81,7 @@ jobs:
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
+      - run: echo '{"features": {"containerd-snapshotter": false}}' | sudo tee /etc/docker/daemon.json && sudo systemctl restart docker
       - name: Run Tests
         run: bun run coverage
       - uses: sonarsource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5
