@@ -29,7 +29,7 @@ test.concurrent("by default inherit all global variables", async () => {
 	[parent] -> child > JOB_VAR=i am job var
 	[parent] -> child > PARENT_JOB_VAR=i am parent job var`;
 
-    const filteredStdout = writeStreams.stdoutLines.filter(f => f.startsWith("	[parent] -> child $") || f.startsWith("	[parent] -> child >")).join("\n");
+    const filteredStdout = writeStreams.stdoutLines.filter(f => !f.endsWith("> still running...")).filter(f => f.startsWith("	[parent] -> child $") || f.startsWith("	[parent] -> child >")).join("\n");
     expect(filteredStdout).toEqual(expected);
 });
 
@@ -47,7 +47,7 @@ test.concurrent("prevent global variables from being inherited", async () => {
 	[parent] -> child > JOB_VAR=i am job var
 	[parent] -> child > PARENT_JOB_VAR=i am parent job var`;
 
-    const filteredStdout = writeStreams.stdoutLines.filter(f => f.startsWith("	[parent] -> child $") || f.startsWith("	[parent] -> child >")).join("\n");
+    const filteredStdout = writeStreams.stdoutLines.filter(f => !f.endsWith("> still running...")).filter(f => f.startsWith("	[parent] -> child $") || f.startsWith("	[parent] -> child >")).join("\n");
     expect(filteredStdout).toEqual(expected);
 });
 
@@ -65,7 +65,7 @@ test.concurrent("inherit selective global variable", async () => {
 	[parent] -> child > GLOBAL_VAR=i am global var
 	[parent] -> child > JOB_VAR=i have a higher precedence`;
 
-    const filteredStdout = writeStreams.stdoutLines.filter(f => f.startsWith("	[parent] -> child $") || f.startsWith("	[parent] -> child >")).join("\n");
+    const filteredStdout = writeStreams.stdoutLines.filter(f => !f.endsWith("> still running...")).filter(f => f.startsWith("	[parent] -> child $") || f.startsWith("	[parent] -> child >")).join("\n");
     expect(filteredStdout).toEqual(expected);
 });
 
@@ -82,7 +82,7 @@ test.concurrent("dynamic pipeline", async () => {
 
     const expected = `	[dynamic-pipeline] -> child $ echo i am generated
 	[dynamic-pipeline] -> child > i am generated`;
-    const filteredStdout = writeStreams.stdoutLines.filter(f => f.startsWith("	[dynamic-pipeline] -> child $") || f.startsWith("	[dynamic-pipeline] -> child >")).join("\n");
+    const filteredStdout = writeStreams.stdoutLines.filter(f => !f.endsWith("> still running...")).filter(f => f.startsWith("	[dynamic-pipeline] -> child $") || f.startsWith("	[dynamic-pipeline] -> child >")).join("\n");
     expect(filteredStdout).toEqual(expected);
 });
 
@@ -99,7 +99,7 @@ test.concurrent("nested child pipeline", async () => {
     const expected = `		[parent -> nested-child-1] -> nested-child-2 $ echo i am nested child 2
 		[parent -> nested-child-1] -> nested-child-2 > i am nested child 2`;
 
-    const filteredStdout = writeStreams.stdoutLines.filter(f => f.startsWith("		[parent -> nested-child-1] -> nested-child-2 >") || f.startsWith("		[parent -> nested-child-1] -> nested-child-2 $")).join("\n");
+    const filteredStdout = writeStreams.stdoutLines.filter(f => !f.endsWith("> still running...")).filter(f => f.startsWith("		[parent -> nested-child-1] -> nested-child-2 >") || f.startsWith("		[parent -> nested-child-1] -> nested-child-2 $")).join("\n");
     expect(filteredStdout).toEqual(expected);
 });
 
@@ -118,7 +118,7 @@ test.concurrent("2 dynamic pipeline with concurrency set to 1", async () => {
 	[dynamic-pipeline-2] -> child $ echo i am generated
 	[dynamic-pipeline-2] -> child > i am generated`;
 
-    const filteredStdout = writeStreams.stdoutLines.filter(f =>
+    const filteredStdout = writeStreams.stdoutLines.filter(f => !f.endsWith("> still running...")).filter(f =>
         f.startsWith("	[dynamic-pipeline-1] -> child >") ||
             f.startsWith("	[dynamic-pipeline-1] -> child $") ||
             f.startsWith("	[dynamic-pipeline-2] -> child >") ||
@@ -139,7 +139,7 @@ test.concurrent("trigger:include:local should support variable substitution", as
     const expected = `	[trigger] -> job $ echo yay variable substitution works
 	[trigger] -> job > yay variable substitution works`;
 
-    const filteredStdout = writeStreams.stdoutLines.filter(f =>
+    const filteredStdout = writeStreams.stdoutLines.filter(f => !f.endsWith("> still running...")).filter(f =>
         f.startsWith("	[trigger] -> job >") ||
             f.startsWith("	[trigger] -> job $"),
     ).join("\n");
