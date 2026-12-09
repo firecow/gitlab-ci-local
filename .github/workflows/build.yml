@@ -81,7 +81,10 @@ jobs:
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
-      - run: echo '{"features": {"containerd-snapshotter": false}}' | sudo tee /etc/docker/daemon.json && sudo systemctl restart docker
+      - name: Use the classic docker image store
+        run: |
+          echo '{"features": {"containerd-snapshotter": false}}' | sudo tee /etc/docker/daemon.json
+          sudo systemctl restart docker
       - name: Run Tests
         run: bun run coverage
       - uses: sonarsource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5
