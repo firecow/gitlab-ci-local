@@ -72,35 +72,44 @@ jobs:
       - run: bun run unused-deps
 
   diagnose-ubuntu-26:
-    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
+        snapshotter: [default, "false"]
+    runs-on: ${{ matrix.os }}
     steps:
-      - name: Environment
-        run: |
-          uname -a
-          grep PRETTY /etc/os-release
-          docker version --format 'docker {{.Server.Version}}'
-          docker info --format '{{.SecurityOptions}}'
-          sudo aa-status | head -5
       - uses: actions/checkout@v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
-      - name: Docker image store
-        run: docker info --format '{{.Driver}} {{json .DriverStatus}}'
-      - name: Run services build-job
-        timeout-minutes: 3
-        run: bun src/index.ts --cwd tests/test-cases/services --timestamps build-job
-      - name: Containers and networks after
-        if: always()
+      - name: Disable containerd snapshotter
+        if: matrix.snapshotter == 'false'
         run: |
-          docker ps -a --format '{{.Names}} {{.Image}} {{.Status}} {{.Networks}}'
-          docker network ls
-          for c in $(docker ps -aq); do docker inspect --format '{{.Name}} ports={{json .Config.ExposedPorts}} net={{json .NetworkSettings.Networks}}' "$c"; done
-          docker image inspect docker.io/library/nginx --format 'image ExposedPorts={{json .Config.ExposedPorts}}'
-      - name: AppArmor denials
-        if: always()
-        run: sudo dmesg | grep -i 'apparmor="DENIED"' | sed -E 's/.*(operation="[a-z]+").*(profile="[^"]+").*(comm="[^"]+").*(signal=[a-z0-9]+).*(peer="[^"]+").*/\1 \2 \3 \4 \5/' | sort | uniq -c
+          sudo jq '. + {"features": {"containerd-snapshotter": false}}' /etc/docker/daemon.json > /tmp/daemon.json
+          sudo mv /tmp/daemon.json /etc/docker/daemon.json
+          sudo systemctl restart docker
+      - name: Environment
+        run: |
+          nproc; grep -m1 'model name' /proc/cpuinfo; free -g | head -2
+          docker version --format 'docker {{.Server.Version}}'
+          docker info --format '{{.Driver}} {{json .DriverStatus}}'
+      - name: Benchmark
+        run: |
+          docker pull -q docker.io/library/alpine > /dev/null
+          start=$SECONDS; for i in $(seq 20); do docker run --rm docker.io/library/alpine true; done; echo "BENCH run-rm x20: $((SECONDS - start))s"
+          docker volume create bench > /dev/null
+          id=$(docker create -v bench:/v docker.io/library/alpine true)
+          start=$SECONDS; docker cp . "$id:/v/"; echo "BENCH docker-cp repo: $((SECONDS - start))s"
+          docker rm -v "$id" > /dev/null
+          start=$SECONDS; bun src/index.ts --cwd tests/test-cases/services build-job > /tmp/gcl.out; echo "BENCH gcl build-job: $((SECONDS - start))s"
+          grep -E 'copied to docker volumes|healthcheck passed|finished in' /tmp/gcl.out
+      - name: Services test file
+        run: |
+          start=$SECONDS
+          if bunx vitest run tests/test-cases/services > /tmp/vitest.out 2>&1; then echo "BENCH services vitest PASS: $((SECONDS - start))s"; else echo "BENCH services vitest FAIL: $((SECONDS - start))s"; fi
+          grep -E 'services <|Tests ' /tmp/vitest.out
 
   test:
     runs-on: ubuntu-26.04
