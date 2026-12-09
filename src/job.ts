@@ -752,8 +752,11 @@ If you know what you're doing and would like to suppress this warning, use one o
             let chownOpt = "0:0";
             let chmodOpt = "a+rw";
             if (!this.argv.umask) {
-                const {stdout} = await Shell.spawn([this.argv.containerExecutable, "run", "--rm", "--entrypoint", "sh", imageName, "-c", "echo \"$(id -u):$(id -g)\""]);
-                chownOpt = stdout;
+                const {stdout: imageUser} = await Shell.spawn([this.argv.containerExecutable, "image", "inspect", "--format", "{{.Config.User}}", imageName]);
+                if (imageUser !== "") {
+                    const {stdout} = await Shell.spawn([this.argv.containerExecutable, "run", "--rm", "--entrypoint", "sh", imageName, "-c", "echo \"$(id -u):$(id -g)\""]);
+                    chownOpt = stdout;
+                }
                 if (chownOpt === "0:0") {
                     chmodOpt = "g-w";
                 }
@@ -763,8 +766,8 @@ If you know what you're doing and would like to suppress this warning, use one o
             }
 
             const helperContainerArgs = [
-                this.argv.containerExecutable, "create", "--user=0:0",
-                `--volume=${buildVolumeName}:${this.ciProjectDir}`,
+                "run", "-i", "--rm", "--user=0:0",
+                `--volume=${buildVolumeName}:/.docker`,
                 `--volume=${tmpVolumeName}:${this.fileVariablesDir}`,
             ];
 
@@ -775,17 +778,13 @@ If you know what you're doing and would like to suppress this warning, use one o
                 }
             }
 
-            helperContainerArgs.push(helperImageName, "sh", "-c", `chown ${chownOpt} -R ${this.ciProjectDir} && chmod ${chmodOpt} -R ${this.ciProjectDir} && chown ${chownOpt} -R /tmp/ && chmod ${chmodOpt} -R /tmp/`);
+            helperContainerArgs.push(helperImageName, "sh", "-c", `tar -x -C / && chown ${chownOpt} -R /.docker && chmod ${chmodOpt} -R /.docker && chown ${chownOpt} -R /tmp/ && chmod ${chmodOpt} -R /tmp/`);
 
-            const {stdout: containerId} = await Shell.spawn(helperContainerArgs, argv.cwd);
-            this._containersToClean.push(containerId);
+            const tarArgs = ["-c", "-C", `${argv.stateDir}/builds`, ".docker"];
             if (await fs.pathExists(fileVariablesDir)) {
-                await Shell.spawn([this.argv.containerExecutable, "cp", `${fileVariablesDir}/.`, `${containerId}:${fileVariablesDir}`], argv.cwd);
-                this.refreshLongRunningSilentTimeout(writeStreams);
+                tarArgs.push("-C", "/", fileVariablesDir.slice(1));
             }
-            await Shell.spawn([this.argv.containerExecutable, "cp", `${argv.stateDir}/builds/.docker/.`, `${containerId}:${this.ciProjectDir}`], argv.cwd);
-            await Shell.spawn([this.argv.containerExecutable, "start", "--attach", containerId], argv.cwd);
-            await Shell.spawn([this.argv.containerExecutable, "rm", "-vf", containerId], argv.cwd);
+            await execa("tar", tarArgs, {cwd: argv.cwd}).pipe(this.argv.containerExecutable, helperContainerArgs, {cwd: argv.cwd});
             const endTime = process.hrtime(time);
             writeStreams.stdout(chalk`${this.formattedJobName} {magentaBright copied to ${this.argv.containerExecutable} volumes} in {magenta ${prettyHrtime(endTime)}}\n`);
         }
