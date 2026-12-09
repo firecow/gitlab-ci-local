@@ -253,10 +253,12 @@ export function normalizeVariables (variable: any) {
     if (variable === null) {
         return ""; // variable's values are nullable
     } else if (isObject(variable)) {
+        // A variable with only a description defaults to an empty string
+        const value = String(variable["value"] ?? "");
         if (variable["expand"] === false) {
-            return String(variable["value"]).replaceAll("$", () => "$$");
+            return value.replaceAll("$", () => "$$");
         }
-        return String(variable["value"]);
+        return value;
     }
     return String(variable);
 

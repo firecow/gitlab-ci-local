@@ -24,3 +24,17 @@ test.concurrent("variable-null <test-job>", async () => {
 
     expect(writeStreams.stdoutLines.join("\n")).toContain(expected);
 });
+
+test.concurrent("variable-null <test-job> description without value", async () => {
+    const writeStreams = new WriteStreamsMock();
+    await handler({
+        cwd: "tests/test-cases/variables-null",
+        job: ["test-job"],
+        stateDir: ".gitlab-ci-local-variables-null-description",
+    }, writeStreams);
+
+    const expected = [
+        chalk`{blueBright test-job} {greenBright >} DESCRIPTION_ONLY_VAR:`,
+    ];
+    expect(writeStreams.stdoutLines).toEqual(expect.arrayContaining(expected));
+});

@@ -1,9 +1,12 @@
 ---
 variables:
   EMPTY_GLOBAL_VAR:
+  DESCRIPTION_ONLY_VAR:
+    description: "Variable without a value"
 test-job:
   variables:
     EMPTY_JOB_VAR:
   script:
     - echo "EMPTY_GLOBAL_VAR:${EMPTY_GLOBAL_VAR}"
     - echo "EMPTY_JOB_VAR:${EMPTY_JOB_VAR}"
+    - echo "DESCRIPTION_ONLY_VAR:${DESCRIPTION_ONLY_VAR}"
