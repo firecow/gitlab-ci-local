@@ -93,16 +93,10 @@ export async function startDockerRegistry (argv: Argv): Promise<void> {
             timeout: 10000,
         });
     } catch (err) {
-        await stopDockerRegistry(argv.containerExecutable);
+        await Shell.spawn([argv.containerExecutable, "rm", "-f", gclRegistryPrefix]);
         if ((err as ExecaError).timedOut) {
             throw new Error("local docker registry port check timed out", {cause: err});
         }
         throw err;
     }
-}
-
-export async function stopDockerRegistry (containerExecutable: string): Promise<void> {
-    const {stdout} = await Shell.spawn([containerExecutable, "ps", "--filter", `network=${gclRegistryPrefix}.net`, "--format", "{{.Names}}"]);
-    if (stdout.split("\n").some(name => name !== "" && name !== gclRegistryPrefix)) return;
-    await Shell.spawn([containerExecutable, "rm", "-f", gclRegistryPrefix]);
 }
