@@ -71,6 +71,45 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run unused-deps
 
+  benchmark-volume-copy:
+    strategy:
+      fail-fast: false
+      matrix:
+        snapshotter: [default, classic]
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Use the classic docker image store
+        if: matrix.snapshotter == 'classic'
+        run: |
+          echo '{"features": {"containerd-snapshotter": false}}' | sudo tee /etc/docker/daemon.json
+          sudo systemctl restart docker
+      - name: Benchmark
+        run: |
+          job=docker.io/massenz/dnsutils:2.4.0
+          util=docker.io/firecow/gitlab-ci-local-util:latest
+          docker pull -q "$job" > /dev/null; docker pull -q "$util" > /dev/null
+          mkdir -p /tmp/src && git archive HEAD | tar -x -C /tmp/src
+          du -sh /tmp/src
+          step() {
+            local name=$1; shift
+            local start=$(date +%s%N)
+            "$@" > /dev/null
+            echo "$name $(( ($(date +%s%N) - start) / 1000000 ))" >> /tmp/steps
+          }
+          for i in $(seq 10); do
+            docker volume create v$i > /dev/null
+            step uid-probe docker run --rm --entrypoint sh "$job" -c 'id -u'
+            step helper-create docker create --user=0:0 --volume=v$i:/builds --name h$i "$util" sh -c 'chown -R 0:0 /builds && chmod -R a+rw /builds'
+            step docker-cp docker cp /tmp/src/. h$i:/builds
+            step helper-start docker start --attach h$i
+            step helper-rm docker rm -vf h$i
+            docker volume create t$i > /dev/null
+            step tar-pipe sh -c "tar -c -C /tmp/src . | docker run -i --rm --user=0:0 --volume=t$i:/builds $util sh -c 'tar -x -C /builds && chown -R 0:0 /builds && chmod -R a+rw /builds'"
+            test "$(docker run --rm -v t$i:/b alpine sh -c 'find /b -type f | wc -l')" = "$(docker run --rm -v v$i:/b alpine sh -c 'find /b -type f | wc -l')"
+          done
+          awk '{sum[$1]+=$2; n[$1]++} END {for (k in sum) printf "BENCH %-14s avg %5d ms\n", k, sum[k]/n[k]}' /tmp/steps | sort
+
   test:
     runs-on: ubuntu-24.04
     steps:
