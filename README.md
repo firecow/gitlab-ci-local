@@ -45,6 +45,7 @@ Get rid of all those dev specific shell scripts and make files.
     * [CI/CD Inputs](#cicd-inputs)
     * [Includes](#includes)
     * [Artifacts](#artifacts)
+    * [Local Registry](#local-registry)
     * [Self Hosted Custom Ports](#self-hosted-custom-ports)
 * [Development](#development)
     * [Scripts](#scripts)
@@ -412,6 +413,10 @@ Shell executor jobs copies artifacts to host/cwd directory. Use --shell-isolatio
 handling for shell jobs.
 
 Docker executor copies artifacts to and from .gitlab-ci-local/artifacts
+
+### Local Registry
+
+`--registry` starts a `registry.gcl.local` container that is shared by every run on the host and keeps running after the run finishes, so pushed images stay available to later runs. Remove it with `docker rm -f registry.gcl.local`, and its images with `docker volume rm registry.gcl.local.data`.
 
 ### Self Hosted Custom Ports
 
