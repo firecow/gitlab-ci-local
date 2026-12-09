@@ -416,7 +416,7 @@ Docker executor copies artifacts to and from .gitlab-ci-local/artifacts
 
 ### Local Registry
 
-`--registry` starts a `registry.gcl.local` container that is shared by every run on the host and keeps running after the run finishes, so pushed images stay available to later runs. Remove it with `docker rm -f registry.gcl.local`, and its images with `docker volume rm registry.gcl.local.data`.
+`--registry` starts a `registry.gcl.local` container that is shared by every run on the host and keeps running after the run finishes, so pushed images stay available to later runs. Remove it with `docker rm -f registry.gcl.local`, and its images with `docker volume rm registry.gcl.local.data`, using `podman` instead of `docker` when running with `--container-executable podman`.
 
 ### Self Hosted Custom Ports
 
