@@ -59,17 +59,27 @@ export async function startDockerRegistry (argv: Argv): Promise<void> {
             throw err;
     }
 
-    await Shell.spawn([argv.containerExecutable, "rm", "-f", gclRegistryPrefix]);
-    await Shell.spawn([
-        argv.containerExecutable, "run", "-d", "--name", gclRegistryPrefix,
-        "--network", gclRegistryNet,
-        "--volume", `${gclRegistryDataVol}:/var/lib/registry`,
-        "--volume", `${gclRegistryCertVol}:/certs:ro`,
-        "-e", "REGISTRY_HTTP_ADDR=0.0.0.0:443",
-        "-e", `REGISTRY_HTTP_TLS_CERTIFICATE=/certs/${gclRegistryPrefix}.crt`,
-        "-e", `REGISTRY_HTTP_TLS_KEY=/certs/${gclRegistryPrefix}.key`,
-        gclRegistryImage,
-    ]);
+    const {stdout: existingImage} = await Shell.spawn([argv.containerExecutable, "ps", "-a", "--filter", `name=^${gclRegistryPrefix}$`, "--format", "{{.Image}}"]);
+    if (existingImage === gclRegistryImage) {
+        await Shell.spawn([argv.containerExecutable, "start", gclRegistryPrefix]);
+    } else {
+        await Shell.spawn([argv.containerExecutable, "rm", "-f", gclRegistryPrefix]);
+        try {
+            await Shell.spawn([
+                argv.containerExecutable, "run", "-d", "--name", gclRegistryPrefix,
+                "--network", gclRegistryNet,
+                "--volume", `${gclRegistryDataVol}:/var/lib/registry`,
+                "--volume", `${gclRegistryCertVol}:/certs:ro`,
+                "-e", "REGISTRY_HTTP_ADDR=0.0.0.0:443",
+                "-e", `REGISTRY_HTTP_TLS_CERTIFICATE=/certs/${gclRegistryPrefix}.crt`,
+                "-e", `REGISTRY_HTTP_TLS_KEY=/certs/${gclRegistryPrefix}.key`,
+                gclRegistryImage,
+            ]);
+        } catch (err) {
+            if (err instanceof Error && !err.message.includes("is already in use"))
+                throw err;
+        }
+    }
 
     try {
         await Shell.spawn([argv.containerExecutable, "pull", gclCurlImage]);
@@ -92,5 +102,7 @@ export async function startDockerRegistry (argv: Argv): Promise<void> {
 }
 
 export async function stopDockerRegistry (containerExecutable: string): Promise<void> {
+    const {stdout} = await Shell.spawn([containerExecutable, "ps", "--filter", `network=${gclRegistryPrefix}.net`, "--format", "{{.Names}}"]);
+    if (stdout.split("\n").some(name => name !== "" && name !== gclRegistryPrefix)) return;
     await Shell.spawn([containerExecutable, "rm", "-f", gclRegistryPrefix]);
 }

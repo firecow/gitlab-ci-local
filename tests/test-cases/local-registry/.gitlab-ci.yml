@@ -22,3 +22,9 @@ registry-login-dind:
     - docker:dind
   script:
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY
+
+registry-reachable:
+  image: curlimages/curl:8.23.0
+  script:
+    - sleep $SLEEP_SECONDS
+    - curl -sk -o /dev/null -w "%{http_code}\n" https://$CI_REGISTRY/v2/
