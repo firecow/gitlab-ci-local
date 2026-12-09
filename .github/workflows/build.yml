@@ -81,33 +81,23 @@ jobs:
           docker version --format 'docker {{.Server.Version}}'
           docker info --format '{{.SecurityOptions}}'
           sudo aa-status | head -5
-      - name: Experiments
+      - uses: actions/checkout@v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - name: Docker image store
+        run: docker info --format '{{.Driver}} {{json .DriverStatus}}'
+      - name: Run services build-job
+        timeout-minutes: 3
+        run: bun src/index.ts --cwd tests/test-cases/services --timestamps build-job
+      - name: Containers and networks after
+        if: always()
         run: |
-          probe() {
-            local name=$1; shift
-            local start=$SECONDS
-            if timeout 45 "$@" > /tmp/probe.out 2>&1; then
-              echo "PROBE ${name}: exit 0 in $((SECONDS - start))s"
-            else
-              echo "PROBE ${name}: exit $? in $((SECONDS - start))s"
-            fi
-            tail -3 /tmp/probe.out | sed 's/^/    /'
-          }
-          util=docker.io/firecow/gitlab-ci-local-util:latest
-          wait=docker.io/sumina46/wait-for-it:latest
-          docker pull -q "$util"; docker pull -q "$wait"; docker pull -q docker.io/library/alpine; docker pull -q docker.io/library/nginx
-          docker network create diag
-          docker run -d --name web --network diag docker.io/library/nginx
-          probe rsync-default docker run --rm --entrypoint bash "$util" -c 'mkdir -p /s /d && echo hi > /s/a && rsync -a /s/ /d/ && echo DONE'
-          probe rsync-unconfined docker run --rm --security-opt apparmor=unconfined --entrypoint bash "$util" -c 'mkdir -p /s /d && echo hi > /s/a && rsync -a /s/ /d/ && echo DONE'
-          probe kill-child-default docker run --rm docker.io/library/alpine sh -c 'sleep 30 & kill $!; wait; echo DONE'
-          probe timeout-default docker run --rm docker.io/library/alpine timeout 2 sleep 30
-          probe timeout-unconfined docker run --rm --security-opt apparmor=unconfined docker.io/library/alpine timeout 2 sleep 30
-          probe wait-open-default docker run --rm --network diag "$wait" web:80 -t 30
-          probe wait-open-unconfined docker run --rm --security-opt apparmor=unconfined --network diag "$wait" web:80 -t 30
-          probe wait-closed-default docker run --rm --network diag "$wait" web:81 -t 5
-          probe wait-closed-unconfined docker run --rm --security-opt apparmor=unconfined --network diag "$wait" web:81 -t 5
-          probe wait-open-pid-host docker run --rm --pid host --network diag "$wait" web:80 -t 30
+          docker ps -a --format '{{.Names}} {{.Image}} {{.Status}} {{.Networks}}'
+          docker network ls
+          for c in $(docker ps -aq); do docker inspect --format '{{.Name}} ports={{json .Config.ExposedPorts}} net={{json .NetworkSettings.Networks}}' "$c"; done
+          docker image inspect docker.io/library/nginx --format 'image ExposedPorts={{json .Config.ExposedPorts}}'
       - name: AppArmor denials
         if: always()
         run: sudo dmesg | grep -i 'apparmor="DENIED"' | sed -E 's/.*(operation="[a-z]+").*(profile="[^"]+").*(comm="[^"]+").*(signal=[a-z0-9]+).*(peer="[^"]+").*/\1 \2 \3 \4 \5/' | sort | uniq -c
