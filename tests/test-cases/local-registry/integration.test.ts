@@ -57,3 +57,29 @@ test("local-registry login <dind>", async () => {
 
     expect(writeStreams.stdoutLines).toEqual(expect.arrayContaining(["registry-login-dind > Login Succeeded"]));
 });
+
+test("local-registry concurrent runs keep the registry until the last one finishes", async () => {
+    const shortRun = new WriteStreamsMock();
+    const longRun = new WriteStreamsMock();
+    await Promise.all([
+        handler({
+            cwd: "tests/test-cases/local-registry",
+            job: ["registry-reachable"],
+            registry: true,
+            noColor: true,
+            stateDir: ".gitlab-ci-local-short-run",
+            variable: ["SLEEP_SECONDS=1"],
+        }, shortRun),
+        handler({
+            cwd: "tests/test-cases/local-registry",
+            job: ["registry-reachable"],
+            registry: true,
+            noColor: true,
+            stateDir: ".gitlab-ci-local-long-run",
+            variable: ["SLEEP_SECONDS=10"],
+        }, longRun),
+    ]);
+
+    expect(shortRun.stdoutLines).toEqual(expect.arrayContaining(["registry-reachable > 200"]));
+    expect(longRun.stdoutLines).toEqual(expect.arrayContaining(["registry-reachable > 200"]));
+});

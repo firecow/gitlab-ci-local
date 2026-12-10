@@ -7,6 +7,7 @@ import {RE2JS} from "re2js";
 import {Shell, safeBashString} from "./shell.js";
 import {expandText, expandVariables} from "./expand.js";
 import {getRulesResult} from "./rules.js";
+import {slugify} from "./predefined-variables.js";
 import {prettyHrtime} from "./pretty-hrtime.js";
 import {rsyncTrackedFiles} from "./rsync-tracked-files.js";
 import {gclRegistryPrefix} from "./docker-registry.js";
@@ -359,7 +360,7 @@ If you know what you're doing and would like to suppress this warning, use one o
         predefinedVariables["CI_PIPELINE_ID"] = `${this.pipelineIid + 1000}`;
         predefinedVariables["CI_PIPELINE_IID"] = `${this.pipelineIid}`;
         predefinedVariables["CI_JOB_NAME"] = this.name;
-        predefinedVariables["CI_JOB_NAME_SLUG"] = this.name.replaceAll(/[^a-z\d]+/ig, "-").replace(/^-/, "").slice(0, 63).replace(/-$/, "").toLowerCase();
+        predefinedVariables["CI_JOB_NAME_SLUG"] = slugify(this.name);
         predefinedVariables["CI_JOB_STAGE"] = this.stage;
         predefinedVariables["CI_BUILDS_DIR"] = ciBuildsDir;
         predefinedVariables["CI_PROJECT_DIR"] = this.ciProjectDir;
@@ -642,7 +643,7 @@ If you know what you're doing and would like to suppress this warning, use one o
         return this.jobData["trigger"];
     }
 
-    async startTriggerPipeline () {
+    async startTriggerPipeline (): Promise<boolean> {
         this.writeStreams.memoStdout(chalk`{bgYellowBright  WARN } downstream pipeline is experimental in gitlab-ci-local\n`);
         await this.fetchTriggerInclude();
         const expandedVariables = expandVariables(this._variables);
@@ -651,14 +652,28 @@ If you know what you're doing and would like to suppress this warning, use one o
         const gclTriggerer = this.argv.variable["GCL_TRIGGERER"] ?
             `${this.argv.variable["GCL_TRIGGERER"]} -> ${this.name}` :
             this.name;
+        const childJobs: Job[] = [];
         await handler({
             ...Object.fromEntries(this.argv.map),
+            job: [],
+            stage: null,
             file: `${this.argv.stateDir}/includes/triggers/${this.name}.yml`,
             variable: [
                 chalk`GCL_TRIGGERER=${gclTriggerer}`,
                 "CI_PIPELINE_SOURCE=parent_pipeline",
             ].concat(variablesForDownstreamPipeline),
-        }, this.writeStreams, [], this.argv.childPipelineDepth + 1);
+        }, this.writeStreams, childJobs, this.argv.childPipelineDepth + 1);
+
+        const strategy = this.trigger.strategy;
+        if (strategy !== "depend" && strategy !== "mirror") return false;
+
+        const failedJobs = childJobs.filter(job => job.finished && job.jobStatus === "failed");
+        if (failedJobs.length === 0) return false;
+
+        const outputLogFilePath = `${this.argv.cwd}/${this.argv.stateDir}/output/${this.safeJobName}.log`;
+        const failedJobNames = failedJobs.map(job => job.name).join(", ");
+        await fs.outputFile(outputLogFilePath, `Downstream pipeline failed: ${failedJobNames}\n`);
+        return true;
     }
 
     get preScriptsExitCode () {
@@ -700,9 +715,9 @@ If you know what you're doing and would like to suppress this warning, use one o
     async start (): Promise<void> {
         if (this.trigger) {
             this._startTime = process.hrtime();
-            await this.startTriggerPipeline();
+            const childFailed = await this.startTriggerPipeline();
             this._endTime = process.hrtime(this._startTime);
-            this._prescriptsExitCode = 0; // NOTE: so that `this.finished` will implicitly be set to true
+            this._prescriptsExitCode = childFailed ? 1 : 0;
             return;
         }
 
