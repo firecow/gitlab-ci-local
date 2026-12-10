@@ -714,9 +714,12 @@ If you know what you're doing and would like to suppress this warning, use one o
 
     async start (): Promise<void> {
         if (this.trigger) {
+            // Mark running first so a rejected child pipeline still counts as started (and thus failed), not skipped.
+            this._running = true;
             this._startTime = process.hrtime();
             const childFailed = await this.startTriggerPipeline();
             this._endTime = process.hrtime(this._startTime);
+            this._running = false;
             this._prescriptsExitCode = childFailed ? 1 : 0;
             return;
         }

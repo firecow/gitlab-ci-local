@@ -285,6 +285,9 @@ Field notes:
   allowed to fail), `failed`, `manual`, `skipped` (never started), or `disabled` (`when: never`).
 - `logPath` is relative to `--cwd` and points at the job's full output log on disk. Jobs that never started and
   trigger jobs have `logPath: null`; triggers delegate to a child pipeline and write no output log themselves.
+- If the run aborts on an internal error (e.g. Docker is unreachable), the report is still written before the
+  process exits. The job that errored and any jobs still in progress (which are stopped during cleanup) are reported
+  as `failed` with `prescriptsExitCode: null`.
 - `allowFailure` is `true`, `false`, or an object `{"exit_codes": 42}` / `{"exit_codes": [42, 137]}` when only
   specific exit codes are allowed to fail.
 - `cached` is `true` when at least one cache entry was copied in from disk. It is always `false` with
