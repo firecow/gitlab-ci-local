@@ -143,6 +143,7 @@ export class Job {
     private _afterScriptsExitCode = 0;
     private _coveragePercent: string | null = null;
     private _running = false;
+    private _cacheRestored = false;
     private _containerId: string | null = null;
     private _serviceNetworkId: string | null = null;
     private _longRunningSilentTimeout: NodeJS.Timeout = -1 as any;
@@ -472,6 +473,17 @@ If you know what you're doing and would like to suppress this warning, use one o
             "0 ms";
     }
 
+    /** Elapsed `[seconds, nanoseconds]` pair between job start and end, `null` for jobs that never ended. */
+    get durationHrtime (): [number, number] | null {
+        return this._endTime ?? null;
+    }
+
+    /** True if at least one cache entry was copied in from disk via `copyCacheIn`. Always false for jobs using
+     *  `--mount-cache`, since a mounted Docker volume gives no signal about whether it was already populated. */
+    get cacheRestored (): boolean {
+        return this._cacheRestored;
+    }
+
     get formattedJobName () {
         let prefix = "";
         if (this.argv.childPipelineDepth > 0) prefix = "\t".repeat(this.argv.childPipelineDepth) + `[${this.argv.variable.GCL_TRIGGERER}] -> `;
@@ -702,7 +714,12 @@ If you know what you're doing and would like to suppress this warning, use one o
 
     async start (): Promise<void> {
         if (this.trigger) {
+            // Mark running first so a rejected child pipeline still counts as started (and thus failed), not skipped.
+            this._running = true;
+            this._startTime = process.hrtime();
             const childFailed = await this.startTriggerPipeline();
+            this._endTime = process.hrtime(this._startTime);
+            this._running = false;
             this._prescriptsExitCode = childFailed ? 1 : 0;
             return;
         }
@@ -1401,6 +1418,7 @@ If you know what you're doing and would like to suppress this warning, use one o
             await Mutex.exclusive(cacheName, async () => {
                 await this.copyIn(cacheFolder);
             });
+            this._cacheRestored = true;
             const endTime = process.hrtime(time);
             writeStreams.stdout(chalk`${this.formattedJobName} {magentaBright imported cache '${cacheName}'} in {magenta ${prettyHrtime(endTime)}}\n`);
         }));

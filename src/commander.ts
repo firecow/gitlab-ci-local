@@ -6,17 +6,18 @@ import {Executor} from "./executor.js";
 import fs from "fs-extra";
 import {Argv} from "./argv.js";
 import {AssertionError} from "node:assert";
+import {buildReport, writeReport} from "./report.js";
 
 export class Commander {
 
-    static async runPipeline (argv: Argv, parser: Parser, writeStreams: WriteStreams) {
+    static async runPipeline (argv: Argv, parser: Parser, writeStreams: WriteStreams, reportJsonPath: string | null = null) {
         const jobs = parser.jobs;
         const stages = parser.stages;
 
         let potentialStarters = [...jobs.values()];
         potentialStarters = potentialStarters.filter(j => j.when !== "never");
         potentialStarters = potentialStarters.filter(j => j.when !== "manual" || argv.manual.includes(j.name));
-        await Executor.runLoop(argv, jobs, stages, potentialStarters);
+        await Commander.runLoop(argv, jobs, stages, potentialStarters, jobs, parser.pipelineIid, reportJsonPath);
         await Commander.printReport({
             cwd: argv.cwd,
             showTimestamps: argv.showTimestamps,
@@ -25,10 +26,12 @@ export class Commander {
             jobs: jobs,
             stages: stages,
             jobNamePad: parser.jobNamePad,
+            pipelineIid: parser.pipelineIid,
+            reportJsonPath,
         });
     }
 
-    static async runJobsInStage (argv: Argv, parser: Parser, writeStreams: WriteStreams) {
+    static async runJobsInStage (argv: Argv, parser: Parser, writeStreams: WriteStreams, reportJsonPath: string | null = null) {
         const jobs = parser.jobs.filter(j => j.stage === argv.stage);
         const stages = parser.stages;
 
@@ -36,7 +39,7 @@ export class Commander {
         potentialStarters = potentialStarters.filter(j => j.when !== "never");
         potentialStarters = potentialStarters.filter(j => j.when !== "manual" || argv.manual.includes(j.name));
         potentialStarters = potentialStarters.filter(j => j.stage === argv.stage);
-        await Executor.runLoop(argv, jobs, stages, potentialStarters);
+        await Commander.runLoop(argv, jobs, stages, potentialStarters, jobs, parser.pipelineIid, reportJsonPath);
         await Commander.printReport({
             cwd: argv.cwd,
             showTimestamps: argv.showTimestamps,
@@ -45,10 +48,12 @@ export class Commander {
             jobs: jobs,
             stages: stages,
             jobNamePad: parser.jobNamePad,
+            pipelineIid: parser.pipelineIid,
+            reportJsonPath,
         });
     }
 
-    static async runJobs (argv: Argv, parser: Parser, writeStreams: WriteStreams) {
+    static async runJobs (argv: Argv, parser: Parser, writeStreams: WriteStreams, reportJsonPath: string | null = null) {
         const needs = argv.needs || argv.onlyNeeds;
         const jobArgs = argv.job;
         const jobs = parser.jobs;
@@ -75,7 +80,7 @@ export class Commander {
             potentialStarters.filter(p => !jobArgs.includes(p.name)) :
             potentialStarters;
 
-        await Executor.runLoop(argv, Array.from(jobSet), stages, starters);
+        await Commander.runLoop(argv, Array.from(jobSet), stages, starters, jobs, parser.pipelineIid, reportJsonPath);
         await Commander.printReport({
             cwd: argv.cwd,
             showTimestamps: argv.showTimestamps,
@@ -84,10 +89,26 @@ export class Commander {
             jobs: jobs,
             stages: stages,
             jobNamePad: parser.jobNamePad,
+            pipelineIid: parser.pipelineIid,
+            reportJsonPath,
         });
     }
 
-    static async printReport ({cwd, stateDir, showTimestamps, writeStreams, jobs, stages, jobNamePad}: {
+    /** Runs the executor loop; if it throws (e.g. a rejected `job.start()`), still writes the --report-json report
+     *  before rethrowing, since a failed run is exactly when a consumer needs it. */
+    private static async runLoop (argv: Argv, runJobs: ReadonlyArray<Job>, stages: readonly string[], starters: Job[], reportJobs: ReadonlyArray<Job>, pipelineIid: number, reportJsonPath: string | null) {
+        try {
+            await Executor.runLoop(argv, runJobs, stages, starters);
+        } catch (err) {
+            if (reportJsonPath) {
+                await writeReport(reportJsonPath, buildReport({pipelineIid, jobs: reportJobs, cwd: argv.cwd, stateDir: argv.stateDir}))
+                    .catch(() => { /* surface the original run error, not a secondary write failure */ });
+            }
+            throw err;
+        }
+    }
+
+    static async printReport ({cwd, stateDir, showTimestamps, writeStreams, jobs, stages, jobNamePad, pipelineIid, reportJsonPath}: {
         cwd: string;
         showTimestamps: boolean;
         stateDir: string;
@@ -95,6 +116,8 @@ export class Commander {
         jobs: ReadonlyArray<Job>;
         stages: readonly string[];
         jobNamePad: number;
+        pipelineIid: number;
+        reportJsonPath: string | null;
     }) {
 
         writeStreams.stdout("\n");
@@ -191,6 +214,10 @@ export class Commander {
                 writeStreams.stdout(chalk`, url: {bold ${url}}`);
             }
             writeStreams.stdout(" }\n");
+        }
+
+        if (reportJsonPath) {
+            await writeReport(reportJsonPath, buildReport({pipelineIid, jobs, cwd, stateDir}));
         }
     }
 
