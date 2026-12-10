@@ -824,14 +824,18 @@ If you know what you're doing and would like to suppress this warning, use one o
         this._endTime = this._endTime ?? process.hrtime(this._startTime);
         this.printFinishedString();
 
-        await this.copyCacheOut(this.writeStreams, expanded);
-        await this.copyArtifactsOut(this.writeStreams, expanded);
+        try {
+            await this.copyCacheOut(this.writeStreams, expanded);
+            await this.copyArtifactsOut(this.writeStreams, expanded);
 
-        if (this.jobData["coverage"]) {
-            const content = await fs.readFile(`${argv.cwd}/${argv.stateDir}/output/${safeJobName}.log`, "utf8");
-            const regex = RE2JS.compile(this.jobData["coverage"].replace(/^\//, "").replace(/\/$/, ""), RE2JS.MULTILINE);
-            const lastMatch = Array.from(matchAllRE2JS(content, regex)).at(-1);
-            this._coveragePercent = /\d+(?:\.\d+)?/.exec(lastMatch?.[1] ?? lastMatch?.[0] ?? "")?.[0] ?? "0";
+            if (this.jobData["coverage"]) {
+                const content = await fs.readFile(`${argv.cwd}/${argv.stateDir}/output/${safeJobName}.log`, "utf8");
+                const regex = RE2JS.compile(this.jobData["coverage"].replace(/^\//, "").replace(/\/$/, ""), RE2JS.MULTILINE);
+                const lastMatch = Array.from(matchAllRE2JS(content, regex)).at(-1);
+                this._coveragePercent = /\d+(?:\.\d+)?/.exec(lastMatch?.[1] ?? lastMatch?.[0] ?? "")?.[0] ?? "0";
+            }
+        } finally {
+            await this.cleanupResources();
         }
     }
 
