@@ -89,6 +89,7 @@ test.concurrent("buildReport job entry shape", () => {
             reportJob({name: "matrix-job", safeJobName: "matrix-job", baseName: "matrix-job", matrixVariables: {OS: "linux"}}),
             reportJob({name: "cached-job", safeJobName: "cached-job", cacheRestored: true}),
             reportJob({name: "trigger-job", safeJobName: "trigger-job", trigger: {include: "child.yml"}}),
+            reportJob({name: "service-job", safeJobName: "service-job", services: [{name: "postgres"}], coveragePercent: "87.5"}),
         ],
     });
 
@@ -106,6 +107,7 @@ test.concurrent("buildReport job entry shape", () => {
             reportJobEntry({name: "matrix-job", baseName: "matrix-job", matrixVariables: {OS: "linux"}}),
             reportJobEntry({name: "cached-job", cached: true}),
             reportJobEntry({name: "trigger-job", logPath: null}),
+            reportJobEntry({name: "service-job", services: ["postgres"], coverage: "87.5"}),
         ],
     });
 });
@@ -129,6 +131,24 @@ test.concurrent("writeReport writes valid json and leaves no tmp file", async ()
         expect(parsed.jobs).toHaveLength(1);
         const leftoverTmpFiles = fs.readdirSync(path.dirname(reportPath)).filter((f) => f.includes(".tmp"));
         expect(leftoverTmpFiles).toEqual([]);
+    } finally {
+        fs.removeSync(dir);
+    }
+});
+
+test.concurrent("buildReport lists service log paths that exist on disk", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gcl-report-services-"));
+    try {
+        const stateDir = ".gitlab-ci-local";
+        fs.outputFileSync(path.join(dir, stateDir, "services-output", "svc-job", "postgres-0.log"), "");
+        const report = buildReport({
+            pipelineIid: 1,
+            cwd: dir,
+            stateDir,
+            jobs: [reportJob({name: "svc-job", safeJobName: "svc-job", services: [{name: "postgres"}, {name: "redis"}]})],
+        });
+        expect(report.jobs[0].services).toEqual(["postgres", "redis"]);
+        expect(report.jobs[0].servicesLogPaths).toEqual([path.join(stateDir, "services-output", "svc-job", "postgres-0.log")]);
     } finally {
         fs.removeSync(dir);
     }

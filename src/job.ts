@@ -477,7 +477,8 @@ If you know what you're doing and would like to suppress this warning, use one o
         return this._endTime ?? null;
     }
 
-    /** True if at least one cache entry was restored from disk via `copyCacheIn`. */
+    /** True if at least one cache entry was copied in from disk via `copyCacheIn`. Always false for jobs using
+     *  `--mount-cache`, since a mounted Docker volume gives no signal about whether it was already populated. */
     get cacheRestored (): boolean {
         return this._cacheRestored;
     }
@@ -698,7 +699,9 @@ If you know what you're doing and would like to suppress this warning, use one o
 
     async start (): Promise<void> {
         if (this.trigger) {
+            this._startTime = process.hrtime();
             await this.startTriggerPipeline();
+            this._endTime = process.hrtime(this._startTime);
             this._prescriptsExitCode = 0; // NOTE: so that `this.finished` will implicitly be set to true
             return;
         }

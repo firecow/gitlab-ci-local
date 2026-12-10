@@ -208,3 +208,34 @@ test("report-json <named job reflects a real cache hit on the second run>", asyn
     // The second run restores the cache pushed by the first, exercising the real copyCacheIn path.
     expect(cachedJob.cached).toBe(true);
 });
+
+test("report-json <report is still written when a job start throws>", async () => {
+    const writeStreams = new WriteStreamsMock();
+    const stateDir = ".gitlab-ci-local-report-json-start-throws";
+    const reportPath = `${cwd}/${stateDir}/report.json`; // relative to invocation cwd (repo root)
+    await fs.rm(path.resolve(cwd, stateDir), {recursive: true, force: true});
+
+    // Mimic a real mid-run failure: the job is already running when start() rejects.
+    const startSpy = vi.spyOn(Job.prototype, "start").mockImplementation(async function (this: any) {
+        this._running = true;
+        throw new Error("boom");
+    });
+    try {
+        await expect(handler({
+            cwd,
+            job: ["success-job"],
+            stateDir,
+            reportJson: reportPath,
+            shellIsolation: true,
+        }, writeStreams)).rejects.toThrow("boom");
+    } finally {
+        startSpy.mockRestore();
+    }
+
+    const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
+    expect(report.status).toBe("failed");
+    const job = report.jobs.find((j: any) => j.name === "success-job");
+    expect(job.started).toBe(true);
+    expect(job.status).toBe("failed");
+    expect(job.prescriptsExitCode).toBeNull();
+});

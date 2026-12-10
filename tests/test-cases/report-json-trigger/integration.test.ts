@@ -15,6 +15,7 @@ test("report-json <trigger job never gets a logPath, since it writes no output l
     const writeStreams = new WriteStreamsMock();
     const stateDir = ".gitlab-ci-local-report-json-trigger";
     const reportPath = `${cwd}/${stateDir}/report.json`; // relative to invocation cwd (repo root)
+    await fs.rm(path.resolve(cwd, stateDir), {recursive: true, force: true});
     await handler({
         cwd,
         stateDir,
@@ -28,6 +29,7 @@ test("report-json <trigger job never gets a logPath, since it writes no output l
     expect(triggerJob.name).toBe("trigger-job");
     expect(triggerJob.started).toBe(true);
     expect(triggerJob.status).toBe("success");
+    expect(triggerJob.durationMs).toEqual(expect.any(Number));
     // Trigger jobs delegate to a child pipeline and never write output/<safeJobName>.log themselves.
     expect(triggerJob.logPath).toBeNull();
     expect(fs.existsSync(path.resolve(cwd, `${stateDir}/output/trigger-job.log`))).toBe(false);

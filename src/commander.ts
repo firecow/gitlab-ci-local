@@ -17,7 +17,7 @@ export class Commander {
         let potentialStarters = [...jobs.values()];
         potentialStarters = potentialStarters.filter(j => j.when !== "never");
         potentialStarters = potentialStarters.filter(j => j.when !== "manual" || argv.manual.includes(j.name));
-        await Executor.runLoop(argv, jobs, stages, potentialStarters);
+        await Commander.runLoop(argv, jobs, stages, potentialStarters, jobs, parser.pipelineIid, reportJsonPath);
         await Commander.printReport({
             cwd: argv.cwd,
             showTimestamps: argv.showTimestamps,
@@ -39,7 +39,7 @@ export class Commander {
         potentialStarters = potentialStarters.filter(j => j.when !== "never");
         potentialStarters = potentialStarters.filter(j => j.when !== "manual" || argv.manual.includes(j.name));
         potentialStarters = potentialStarters.filter(j => j.stage === argv.stage);
-        await Executor.runLoop(argv, jobs, stages, potentialStarters);
+        await Commander.runLoop(argv, jobs, stages, potentialStarters, jobs, parser.pipelineIid, reportJsonPath);
         await Commander.printReport({
             cwd: argv.cwd,
             showTimestamps: argv.showTimestamps,
@@ -80,7 +80,7 @@ export class Commander {
             potentialStarters.filter(p => !jobArgs.includes(p.name)) :
             potentialStarters;
 
-        await Executor.runLoop(argv, Array.from(jobSet), stages, starters);
+        await Commander.runLoop(argv, Array.from(jobSet), stages, starters, jobs, parser.pipelineIid, reportJsonPath);
         await Commander.printReport({
             cwd: argv.cwd,
             showTimestamps: argv.showTimestamps,
@@ -92,6 +92,20 @@ export class Commander {
             pipelineIid: parser.pipelineIid,
             reportJsonPath,
         });
+    }
+
+    /** Runs the executor loop; if it throws (e.g. a rejected `job.start()`), still writes the --report-json report
+     *  before rethrowing, since a failed run is exactly when a consumer needs it. */
+    private static async runLoop (argv: Argv, runJobs: ReadonlyArray<Job>, stages: readonly string[], starters: Job[], reportJobs: ReadonlyArray<Job>, pipelineIid: number, reportJsonPath: string | null) {
+        try {
+            await Executor.runLoop(argv, runJobs, stages, starters);
+        } catch (err) {
+            if (reportJsonPath) {
+                await writeReport(reportJsonPath, buildReport({pipelineIid, jobs: reportJobs, cwd: argv.cwd, stateDir: argv.stateDir}))
+                    .catch(() => { /* surface the original run error, not a secondary write failure */ });
+            }
+            throw err;
+        }
     }
 
     static async printReport ({cwd, stateDir, showTimestamps, writeStreams, jobs, stages, jobNamePad, pipelineIid, reportJsonPath}: {

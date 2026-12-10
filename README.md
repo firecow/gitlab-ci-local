@@ -282,8 +282,12 @@ Field notes:
   or after-scripts warned, and `success` otherwise. It mirrors the PASS/WARN/FAIL summary exactly.
 - Per-job `status` is one of `success`, `success_with_warnings` (after-script failed), `failed_allowed` (failed but
   allowed to fail), `failed`, `manual`, `skipped` (never started), or `disabled` (`when: never`).
-- `logPath` is relative to `--cwd` and points at the job's full output log on disk; jobs that never started have
-  `logPath: null`.
+- `logPath` is relative to `--cwd` and points at the job's full output log on disk. Jobs that never started and
+  trigger jobs have `logPath: null`; triggers delegate to a child pipeline and write no output log themselves.
+- `allowFailure` is `true`, `false`, or an object `{"exit_codes": 42}` / `{"exit_codes": [42, 137]}` when only
+  specific exit codes are allowed to fail.
+- `cached` is `true` when at least one cache entry was copied in from disk. It is always `false` with
+  `--mount-cache`, since a mounted Docker volume gives no signal about whether it was already populated.
 - `matrixVariables` carries the `parallel:matrix` permutation for matrix jobs, `null` otherwise. `coverage` carries
   the regex-extracted coverage percentage, `null` when the job has no `coverage` keyword.
 - Non-run modes (`--preview`, `--list`, `--list-all`, `--list-json`, `--list-csv`, `--list-csv-all`,
