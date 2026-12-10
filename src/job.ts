@@ -1,6 +1,7 @@
 import chalk from "chalk-template";
 import * as dotenv from "dotenv";
 import fs from "fs-extra";
+import {tmpdir} from "node:os";
 import {Readable} from "node:stream";
 import {StringDecoder} from "node:string_decoder";
 import {RE2JS} from "re2js";
@@ -566,7 +567,7 @@ If you know what you're doing and would like to suppress this warning, use one o
         return this.jobData["gclDescription"] ?? "";
     }
 
-    get artifacts (): {paths: string[]; exclude?: string[]; reports?: {dotenv?: string}; when?: string} | null {
+    get artifacts (): {paths?: string[]; untracked?: boolean; exclude?: string[]; reports?: {dotenv?: string}; when?: string} | null {
         return this.jobData["artifacts"];
     }
 
@@ -1503,12 +1504,13 @@ If you know what you're doing and would like to suppress this warning, use one o
         if (!this.artifacts) return;
 
         const when = this.artifacts.when ?? "on_success";
-        const copyArtifactsPaths = !(when === "on_success" && this.jobStatus !== "success") && !(when === "on_failure" && this.jobStatus === "success");
-        const artifactsPaths = copyArtifactsPaths ? this.artifacts.paths ?? [] : [];
+        const copyFiles = !(when === "on_success" && this.jobStatus !== "success") && !(when === "on_failure" && this.jobStatus === "success");
+        const artifactsPaths = copyFiles ? this.artifacts.paths ?? [] : [];
+        const copyUntracked = copyFiles && this.artifacts.untracked === true;
 
         const copyDotEnv = this.artifacts.reports?.dotenv != null;
 
-        if (artifactsPaths.length === 0 && !copyDotEnv) return;
+        if (artifactsPaths.length === 0 && !copyUntracked && !copyDotEnv) return;
 
         const safeJobName = this.safeJobName;
         const cwd = this.argv.cwd;
@@ -1529,14 +1531,17 @@ If you know what you're doing and would like to suppress this warning, use one o
         cpCmd += "_gcl_files_tmp=\\$(mktemp)\n";
         for (const artifactPath of artifactsPaths) {
             const expandedPath = expandText(artifactPath, expanded).replace(`${expanded.CI_PROJECT_DIR}/`, "");
-            cpCmd += `for _gcl_f in ./${expandedPath}; do printf '%s\\n' "\\$_gcl_f"; done >> \\$_gcl_files_tmp\n`;
+            cpCmd += `for _gcl_f in ./${expandedPath}; do printf '%s\\0' "\\$_gcl_f"; done >> \\$_gcl_files_tmp\n`;
+        }
+        if (copyUntracked) {
+            cpCmd += "git ls-files --others -z >> \\$_gcl_files_tmp || exit \\$?\n";
         }
         cpCmd += "rsync --exclude '.gitlab-ci-local/**' -rRa ";
         for (const artifactExcludePath of this.artifacts?.exclude ?? []) {
             const expandedPath = expandText(artifactExcludePath, expanded).replace(`${expanded.CI_PROJECT_DIR}/`, "");
             cpCmd += `--exclude '${expandedPath}' `;
         }
-        cpCmd += `--files-from=\\$_gcl_files_tmp . ${artifactsPath}/${safeJobName}/. || true\n`;
+        cpCmd += `--from0 --files-from=\\$_gcl_files_tmp . ${artifactsPath}/${safeJobName}/. || true\n`;
         cpCmd += "rm -f \\$_gcl_files_tmp\n";
         const reportDotenv = expandText(this.artifacts.reports?.dotenv ?? null, expanded);
         const reportDotenvs: string[] | null = (typeof reportDotenv === "string") ? // normalize to string[] for easier handling
@@ -1553,7 +1558,7 @@ If you know what you're doing and would like to suppress this warning, use one o
 
         time = process.hrtime();
         const dockerCmdExtras = this.argv.mountCache ? await this.mountCacheCmd(writeStreams, expanded) : [];
-        await this.copyOut(cpCmd, stateDir, "artifacts", dockerCmdExtras);
+        await this.copyOut(cpCmd, stateDir, "artifacts", dockerCmdExtras, copyUntracked);
         endTime = process.hrtime(time);
 
         await Promise.all((reportDotenvs ?? []).map(async (dotenvFile) => {
@@ -1579,26 +1584,52 @@ If you know what you're doing and would like to suppress this warning, use one o
         }
     }
 
-    private async copyOut (cmd: string, stateDir: string, type: "artifacts" | "cache", dockerCmdExtras: string[]) {
+    private async copyOut (cmd: string, stateDir: string, type: "artifacts" | "cache", dockerCmdExtras: string[], copyUntracked = false) {
         const safeJobName = this.safeJobName;
         const buildVolumeName = this.buildVolumeName;
         const cwd = this.argv.cwd;
         const helperImageName = this.argv.helperImage;
+        const imageName = this.imageName(this._variables);
+        let gitDir: string | undefined;
 
         await fs.mkdirp(`${cwd}/${stateDir}/${type}`);
 
-        if (this.imageName(this._variables)) {
-            const cmdWithWritablePerms = `${cmd}\nchmod -R u+w /${type} 2>/dev/null || true`;
-            // eslint-disable-next-line @stylistic/quotes
-            const escapedCmd = cmdWithWritablePerms.replaceAll('"', String.raw`\"`);
-            const {stdout: containerId} = await Shell.bash(`${this.argv.containerExecutable} create -i ${dockerCmdExtras.join(" ")} -v ${buildVolumeName}:${this.ciProjectDir} -w ${this.ciProjectDir} ${helperImageName} bash -c "${escapedCmd}"`, cwd);
-            this._containersToClean.push(containerId);
-            await Shell.spawn([this.argv.containerExecutable, "start", containerId, "--attach"]);
-            await Shell.spawn([this.argv.containerExecutable, "cp", `${containerId}:/${type}/.`, `${stateDir}/${type}/.`], cwd);
-        } else if (this.argv.shellIsolation) {
-            await Shell.bash(`bash -eo pipefail -c "${cmd}"`, `${cwd}/${stateDir}/builds/${safeJobName}`);
-        } else if (!this.argv.shellIsolation) {
-            await Shell.bash(`bash -eo pipefail -c "${cmd}"`, cwd);
+        try {
+            if (copyUntracked && (imageName || this.argv.shellIsolation)) {
+                const sourceGitDir = path.join(cwd, ".git");
+                // A copied subdirectory or linked worktree may not have its own usable Git index.
+                if (!await fs.pathExists(sourceGitDir) || !(await fs.stat(sourceGitDir)).isDirectory()) {
+                    gitDir = await fs.mkdtemp(path.join(tmpdir(), "gcl-artifact-git-"));
+                    const [{stdout: objectFormat}, {stdout: indexEntries}] = await Promise.all([
+                        Shell.spawn(["git", "rev-parse", "--show-object-format"], cwd),
+                        execa("git", ["ls-files", "--stage", "-z"], {cwd, encoding: "buffer"}),
+                    ]);
+                    await Shell.spawn(["git", "init", "--quiet", "--bare", "--template=", `--object-format=${objectFormat}`, gitDir], cwd);
+                    await execa("git", [`--git-dir=${gitDir}`, "--work-tree=.", "update-index", "-z", "--index-info"], {cwd, input: indexEntries});
+
+                    const fallbackGitDir = imageName ? "/tmp/gcl-artifact-git" : safeBashString(gitDir).replace(/[\\$`"]/g, "\\$&");
+                    cmd = `if [[ ! -d .git ]]; then export GIT_DIR=${fallbackGitDir} GIT_WORK_TREE=.; fi\n${cmd}`;
+                }
+            }
+
+            if (imageName) {
+                const cmdWithWritablePerms = `${cmd}\nchmod -R u+w /${type} 2>/dev/null || true`;
+                // eslint-disable-next-line @stylistic/quotes
+                const escapedCmd = cmdWithWritablePerms.replaceAll('"', String.raw`\"`);
+                const {stdout: containerId} = await Shell.bash(`${this.argv.containerExecutable} create -i ${dockerCmdExtras.join(" ")} -v ${buildVolumeName}:${this.ciProjectDir} -w ${this.ciProjectDir} ${helperImageName} bash -c "${escapedCmd}"`, cwd);
+                this._containersToClean.push(containerId);
+                if (gitDir) {
+                    await Shell.spawn([this.argv.containerExecutable, "cp", `${gitDir}/.`, `${containerId}:/tmp/gcl-artifact-git`], cwd);
+                }
+                await Shell.spawn([this.argv.containerExecutable, "start", containerId, "--attach"]);
+                await Shell.spawn([this.argv.containerExecutable, "cp", `${containerId}:/${type}/.`, `${stateDir}/${type}/.`], cwd);
+            } else if (this.argv.shellIsolation) {
+                await Shell.bash(`bash -eo pipefail -c "${cmd}"`, `${cwd}/${stateDir}/builds/${safeJobName}`);
+            } else {
+                await Shell.bash(`bash -eo pipefail -c "${cmd}"`, cwd);
+            }
+        } finally {
+            if (gitDir) await fs.remove(gitDir);
         }
     }
 

@@ -1,5 +1,5 @@
-FROM debian:bullseye-20230320-slim
+FROM debian:12-slim
 
 RUN apt-get update && \
-  apt-get install -y rsync && \
+  apt-get install -y --no-install-recommends rsync git && \
   rm -rf /var/lib/apt/lists/*
