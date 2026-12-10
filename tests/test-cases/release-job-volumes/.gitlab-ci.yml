@@ -1,0 +1,25 @@
+---
+stages: [build, test]
+
+produce:
+  stage: build
+  image: docker.io/library/alpine
+  script:
+    - echo hello > out.txt
+  artifacts:
+    paths:
+      - out.txt
+
+check-volumes-gone:
+  stage: test
+  needs: [produce]
+  script:
+    - $CONTAINER_EXE volume ls --format '{{.Name}}' > /dev/null
+    - "! $CONTAINER_EXE volume ls --format '{{.Name}}' | grep 'gcl-produce-' > /dev/null"
+
+check-volumes-present:
+  stage: test
+  needs: [produce]
+  script:
+    - $CONTAINER_EXE volume ls --format '{{.Name}}' > /dev/null
+    - $CONTAINER_EXE volume ls --format '{{.Name}}' | grep 'gcl-produce-' > /dev/null
