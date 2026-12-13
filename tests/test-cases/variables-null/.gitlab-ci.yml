@@ -3,6 +3,9 @@ variables:
   EMPTY_GLOBAL_VAR:
   DESCRIPTION_ONLY_VAR:
     description: "Variable without a value"
+  DESCRIPTION_ONLY_NO_EXPAND_VAR:
+    description: "Variable without a value that is not expanded"
+    expand: false
 test-job:
   variables:
     EMPTY_JOB_VAR:
@@ -10,3 +13,4 @@ test-job:
     - echo "EMPTY_GLOBAL_VAR:${EMPTY_GLOBAL_VAR}"
     - echo "EMPTY_JOB_VAR:${EMPTY_JOB_VAR}"
     - echo "DESCRIPTION_ONLY_VAR:${DESCRIPTION_ONLY_VAR}"
+    - echo "DESCRIPTION_ONLY_NO_EXPAND_VAR:${DESCRIPTION_ONLY_NO_EXPAND_VAR}"

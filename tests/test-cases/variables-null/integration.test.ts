@@ -35,6 +35,7 @@ test.concurrent("variable-null <test-job> description without value", async () =
 
     const expected = [
         chalk`{blueBright test-job} {greenBright >} DESCRIPTION_ONLY_VAR:`,
+        chalk`{blueBright test-job} {greenBright >} DESCRIPTION_ONLY_NO_EXPAND_VAR:`,
     ];
     expect(writeStreams.stdoutLines).toEqual(expect.arrayContaining(expected));
 });
