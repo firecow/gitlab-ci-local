@@ -4,11 +4,11 @@ import {Shell} from "./shell.js";
 
 export const gclRegistryPrefix = "registry.gcl.local";
 // renovate: datasource=docker depName=registry
-const gclRegistryImage = "registry:3.1.3";
+const gclRegistryImage = "registry:3.1.4";
 // renovate: datasource=docker depName=alpine/openssl
 const gclOpensslImage = "alpine/openssl:3.5.10";
 // renovate: datasource=docker depName=curlimages/curl
-const gclCurlImage = "curlimages/curl:8.23.0";
+const gclCurlImage = "curlimages/curl:8.24.0";
 
 export async function startDockerRegistry (argv: Argv): Promise<void> {
     const gclRegistryCertVol = `${gclRegistryPrefix}.certs`;
