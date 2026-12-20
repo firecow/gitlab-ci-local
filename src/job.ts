@@ -1480,7 +1480,7 @@ If you know what you're doing and would like to suppress this warning, use one o
                     globPath = `${globPath}/**`;
                 }
 
-                let numOfFiles = globbySync(globPath, {
+                const numOfFiles = globbySync(globPath, {
                     dot: true,
                     onlyFiles: false,
                     cwd: `${this.argv.cwd}/${stateDir}/cache/${cacheName}`,
@@ -1490,8 +1490,6 @@ If you know what you're doing and would like to suppress this warning, use one o
                     writeStreams.stdout(chalk`{yellow WARNING: ${globPath}: no matching files. Ensure that the artifact path is relative to the working directory}\n`);
                     continue;
                 }
-
-                if (!isGlob(globPath)) numOfFiles++; // add one because the pattern itself is a folder
 
                 writeStreams.stdout(`${_path}: found ${numOfFiles} artifact files and directories\n`);
             }
