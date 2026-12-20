@@ -43,7 +43,7 @@
     "dotenv": "18.x",
     "execa": "10.x",
     "fs-extra": "11.x.x",
-    "globby": "16.x.x",
+    "globby": "17.x",
     "js-yaml": "5.x",
     "micromatch": "4.x.x",
     "oxlint": "1.x",
