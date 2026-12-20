@@ -47,7 +47,7 @@ jobs:
       - run: tar czf bin/gitlab-ci-local-darwin-arm64.tar.gz -C bin/macos-arm64 gitlab-ci-local
 
       - name: Install rclone
-        run: sudo apt-get update && sudo apt-get install -y rclone
+        run: sudo apt-get update && sudo apt-get install -y rclone apt-utils
 
       - name: Download existing ppa from R2
         run: rclone copy r2:${R2_BUCKET}/ ppa/
