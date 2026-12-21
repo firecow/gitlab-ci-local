@@ -1,0 +1,34 @@
+---
+build:
+  stage: build
+  script:
+    - mkdir -p out
+    - echo generated > generated.txt
+    - echo built > out/binary
+  artifacts:
+    untracked: true
+
+build-with-paths:
+  extends: build
+  artifacts:
+    untracked: true
+    paths:
+      - .gitlab-ci.yml
+    exclude:
+      - out/binary
+
+consume:
+  stage: test
+  needs:
+    - build
+  script:
+    - cat generated.txt
+    - cat out/binary
+
+consume-with-paths:
+  stage: test
+  needs:
+    - build-with-paths
+  script:
+    - cat generated.txt
+    - test ! -e out/binary
