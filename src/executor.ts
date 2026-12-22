@@ -49,13 +49,7 @@ export class Executor {
     }
 
     static isPastFailed (jobsToWaitFor: ReadonlyArray<Job>) {
-        const failJobs = jobsToWaitFor.filter(j => {
-            if (j.allowFailure) {
-                return false;
-            }
-            return (j.preScriptsExitCode ?? 0) > 0;
-        });
-        return failJobs.length > 0;
+        return jobsToWaitFor.some(j => j.jobStatus === "failed");
     }
 
     static isNotFinished (jobsToWaitFor: ReadonlyArray<Job>) {
@@ -64,7 +58,7 @@ export class Executor {
     }
 
     static getFailed (jobs: ReadonlyArray<Job>) {
-        return jobs.filter(j => j.finished && !j.allowFailure && (j.preScriptsExitCode ?? 0) > 0);
+        return jobs.filter(j => j.finished && j.jobStatus === "failed");
     }
 
     static getPastToWaitFor (jobs: ReadonlyArray<Job>, stages: readonly string[], job: Job, manuals: string[]) {

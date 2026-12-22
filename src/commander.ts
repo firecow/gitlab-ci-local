@@ -111,7 +111,7 @@ export class Commander {
         };
 
         for (const job of jobs.values()) {
-            if (job.started && job.afterScriptsExitCode !== 0) {
+            if (job.started && !job.afterScriptDeterminesStatus && job.afterScriptsExitCode !== 0) {
                 afterScripts.warned.push(job);
             }
         }
@@ -148,9 +148,9 @@ export class Commander {
         if (preScripts.warned.length > 0) {
             preScripts.warned.sort((a, b) => stages.indexOf(a.stage) - stages.indexOf(b.stage));
             const outputLogs = await Promise.all(preScripts.warned.map(({name}) => fs.readFile(`${cwd}/${stateDir}/output/${safeDockerString(name)}.log`, "utf8")));
-            for (const [index, {name, prettyDuration}] of preScripts.warned.entries()) {
+            for (const [index, {name, prettyDuration, afterScriptDeterminesStatus}] of preScripts.warned.entries()) {
                 const namePad = name.padEnd(jobNamePad);
-                writeStreams.stdout(chalk`{black.bgYellowBright  WARN }${renderDuration(prettyDuration)} {blueBright ${namePad}}  pre_script\n`);
+                writeStreams.stdout(chalk`{black.bgYellowBright  WARN }${renderDuration(prettyDuration)} {blueBright ${namePad}}  ${afterScriptDeterminesStatus ? "after_script" : "pre_script"}\n`);
                 // eslint-disable-next-line no-control-regex
                 for (const line of outputLogs[index].split(/\r?\n/).filter(j => !j.replaceAll(/\u001B\[[\d;]*m/g, "").startsWith("$ ")).filter(j => j !== "").slice(-3)) {
                     writeStreams.stdout(chalk`  {yellow >} ${line}\n`);

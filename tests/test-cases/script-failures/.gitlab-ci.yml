@@ -86,3 +86,7 @@ and-chain-middle-line:
   script:
     - false && echo "Not printed"
     - echo "Printed after the chain"
+
+after-only:
+  script: echo "Script passed"
+  after_script: exit 7

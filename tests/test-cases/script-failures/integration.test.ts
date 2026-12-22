@@ -1,4 +1,6 @@
 import {WriteStreamsMock} from "../../../src/write-streams.js";
+import type {Job} from "../../../src/job.js";
+import {Executor} from "../../../src/executor.js";
 import {handler} from "../../../src/handler.js";
 import chalk from "chalk-template";
 import {initSpawnSpy} from "../../mocks/utils.mock.js";
@@ -189,3 +191,20 @@ test.concurrent("script-failures <and-chain-middle-line>", async () => {
 
     expect(writeStreams.stdoutLines).toEqual(expect.arrayContaining([chalk`{black.bgGreenBright  PASS } {blueBright and-chain-middle-line}`]));
 });
+
+test.each([["false", true], ["true", false], [undefined, false]] as const)(
+    "failing after_script with AFTER_SCRIPT_IGNORE_ERRORS=%s",
+    async (value, shouldFail) => {
+        const writeStreams = new WriteStreamsMock();
+        const jobs: Job[] = [];
+        await handler({
+            cwd: "tests/test-cases/script-failures",
+            job: ["after-only"],
+            variable: value === undefined ? [] : [`AFTER_SCRIPT_IGNORE_ERRORS=${value}`],
+            stateDir: `.gitlab-ci-local-after-only-${value}`,
+        }, writeStreams, jobs);
+
+        expect(Executor.getFailed(jobs).map(job => job.name)).toEqual(shouldFail ? ["after-only"] : []);
+        expect(jobs.find(job => job.name === "after-only")?.jobStatus).toBe(shouldFail ? "failed" : "success");
+    },
+);
