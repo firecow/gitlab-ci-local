@@ -141,6 +141,7 @@ export class Job {
     private _dotenvVariables: {[key: string]: string} = {};
     private _prescriptsExitCode: number | null = null;
     private _afterScriptsExitCode = 0;
+    private _afterScriptDeterminesStatus = false;
     private _coveragePercent: string | null = null;
     private _running = false;
     private _containerId: string | null = null;
@@ -432,15 +433,15 @@ If you know what you're doing and would like to suppress this warning, use one o
     }
 
     get jobStatus () {
-        if (this.preScriptsExitCode == null) return "pending";
-        if (this.preScriptsExitCode === 0) return "success";
+        if (this.exitCode == null) return "pending";
+        if (this.exitCode === 0) return "success";
 
         let allowedExitCodes = [0];
         const allowFailure = this.allowFailure;
         switch (typeof allowFailure) {
             case "boolean":
                 if (allowFailure) {
-                    allowedExitCodes = [this.preScriptsExitCode];
+                    allowedExitCodes = [this.exitCode];
                 }
                 break;
             case "object":
@@ -454,7 +455,7 @@ If you know what you're doing and would like to suppress this warning, use one o
                 throw new Error(`Unexpected type:  ${typeof allowFailure}`);
         }
 
-        return allowedExitCodes.includes(this.preScriptsExitCode) ? "warning" : "failed";
+        return allowedExitCodes.includes(this.exitCode) ? "warning" : "failed";
     }
 
     get artifactsToSource () {
@@ -664,8 +665,12 @@ If you know what you're doing and would like to suppress this warning, use one o
         return true;
     }
 
-    get preScriptsExitCode () {
-        return this._prescriptsExitCode;
+    get exitCode () {
+        return this.afterScriptDeterminesStatus ? this._afterScriptsExitCode : this._prescriptsExitCode;
+    }
+
+    get afterScriptDeterminesStatus () {
+        return this._afterScriptDeterminesStatus;
     }
 
     get afterScriptsExitCode () {
@@ -948,7 +953,13 @@ If you know what you're doing and would like to suppress this warning, use one o
         const message = "Running after script...";
         this._afterScriptsExitCode = await this.execScripts(this.afterScripts, expanded, message);
 
-        this.printAfterScriptExitedString(this._afterScriptsExitCode);
+        this._afterScriptDeterminesStatus = this._prescriptsExitCode === 0 && this._afterScriptsExitCode !== 0 &&
+            expanded.AFTER_SCRIPT_IGNORE_ERRORS?.toLowerCase() === "false";
+        if (this.afterScriptDeterminesStatus) {
+            this.printExitedString(this._afterScriptsExitCode);
+        } else {
+            this.printAfterScriptExitedString(this._afterScriptsExitCode);
+        }
     }
 
     private async execScripts (scripts: string[], expanded: {[key: string]: string}, message: string): Promise<number> {
