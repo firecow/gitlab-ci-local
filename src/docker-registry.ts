@@ -4,7 +4,7 @@ import {Shell} from "./shell.js";
 
 export const gclRegistryPrefix = "registry.gcl.local";
 // renovate: datasource=docker depName=registry
-const gclRegistryImage = "registry:3.1.4";
+const gclRegistryImage = "registry:3.1.5";
 // renovate: datasource=docker depName=alpine/openssl
 const gclOpensslImage = "alpine/openssl:3.5.10";
 // renovate: datasource=docker depName=curlimages/curl
