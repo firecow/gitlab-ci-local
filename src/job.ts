@@ -204,30 +204,21 @@ export class Job {
         if (this.rules && shouldExpandVariables) {
             const expanded = expandVariables(this._variables);
 
-            // Expand variables in rules:changes
-            this.rules.forEach((rule, ruleIdx, rules) => {
+            // Expand variables in rules:changes and rules:exists.
+            // Jobs can share the same rules (parallel:matrix, !reference), so build new ones instead of expanding in place.
+            this.rules = this.rules.map((rule) => {
+                const expandedRule = {...rule};
                 const changes = Array.isArray(rule.changes) ? rule.changes : rule.changes?.paths;
-                if (!changes) {
-                    return;
+                if (changes) {
+                    expandedRule.changes = changes.map((change) => expandText(change, expanded));
                 }
-
-                changes.forEach((change, changeIdx) => {
-                    changes[changeIdx] = expandText(change, expanded);
-                });
-                rules[ruleIdx].changes = changes;
-            });
-
-            // Expand variables in rules:exists
-            this.rules.forEach((rule) => {
-                // The object form shares this array with rule.exists.paths, so
-                // expanding in place is enough and leaves project/ref alone.
                 const exists = Array.isArray(rule.exists) ? rule.exists : rule.exists?.paths;
-                if (!exists) {
-                    return;
+                if (exists) {
+                    const paths = exists.map((exist) => expandText(exist, expanded));
+                    // Leaves project/ref of the object form alone
+                    expandedRule.exists = Array.isArray(rule.exists) ? paths : {...rule.exists, paths};
                 }
-                exists.forEach((exist, existId) => {
-                    exists[existId] = expandText(exist, expanded);
-                });
+                return expandedRule;
             });
         }
 
