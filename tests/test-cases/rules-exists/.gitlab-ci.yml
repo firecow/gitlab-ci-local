@@ -80,3 +80,33 @@ var-expand-paths-test:
     - exists:
         paths:
           - ${DIR}/recursive.file
+
+matrix-expand-test:
+  script:
+    - echo "matrix job found ${TARGET_DIR}/recursive.file"
+  parallel:
+    matrix:
+      - TARGET_DIR: [notExistsDir, existsDir/existDirNested]
+  rules:
+    - exists:
+        - ${TARGET_DIR}/recursive.file
+
+.reference-expand-test:
+  script:
+    - echo "reference job found ${TARGET_DIR}/recursive.file"
+  rules:
+    - exists:
+        paths:
+          - ${TARGET_DIR}/recursive.file
+
+reference-expand-test-1:
+  variables:
+    TARGET_DIR: notExistsDir
+  script: !reference [.reference-expand-test, script]
+  rules: !reference [.reference-expand-test, rules]
+
+reference-expand-test-2:
+  variables:
+    TARGET_DIR: existsDir/existDirNested
+  script: !reference [.reference-expand-test, script]
+  rules: !reference [.reference-expand-test, rules]
