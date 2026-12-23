@@ -380,6 +380,11 @@ process.on("SIGUSR2", () => {
             description: "Command to start the container engine (docker or podman)",
             requiresArg: false,
         })
+        .option("container-create-arg", {
+            type: "array",
+            description: "Add extra arguments to container creation (e.g., --container-create-arg=--security-opt=apparmor=unconfined)",
+            requiresArg: false,
+        })
         .option("container-mac-address", {
             type: "string",
             description: "Container MAC address (e.g., aa:bb:cc:dd:ee:ff)",

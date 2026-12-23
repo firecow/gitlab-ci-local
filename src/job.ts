@@ -763,7 +763,7 @@ If you know what you're doing and would like to suppress this warning, use one o
             }
 
             const helperContainerArgs = [
-                this.argv.containerExecutable, "create", "--user=0:0",
+                this.argv.containerExecutable, "create", ...this.argv.containerCreateArg, "--user=0:0",
                 `--volume=${buildVolumeName}:${this.ciProjectDir}`,
                 `--volume=${tmpVolumeName}:${this.fileVariablesDir}`,
             ];
@@ -889,6 +889,10 @@ If you know what you're doing and would like to suppress this warning, use one o
         }
     }
 
+    private generateContainerCreateArgs () {
+        return this.argv.containerCreateArg.map((arg) => safeBashString(arg)).join(" ");
+    }
+
     private generateInjectSSHAgentOptions () {
         if (!this.injectSSHAgent) {
             return "";
@@ -998,7 +1002,7 @@ If you know what you're doing and would like to suppress this warning, use one o
         this.refreshLongRunningSilentTimeout(writeStreams);
 
         if (imageName && !this._containerId) {
-            let dockerCmd = `${this.argv.containerExecutable} create --interactive ${this.generateInjectSSHAgentOptions()} `;
+            let dockerCmd = `${this.argv.containerExecutable} create ${this.generateContainerCreateArgs()} --interactive ${this.generateInjectSSHAgentOptions()} `;
             if (this.argv.privileged) {
                 dockerCmd += "--privileged ";
             }
@@ -1593,7 +1597,7 @@ If you know what you're doing and would like to suppress this warning, use one o
             const cmdWithWritablePerms = `${cmd}\nchmod -R u+w /${type} 2>/dev/null || true`;
             // eslint-disable-next-line @stylistic/quotes
             const escapedCmd = cmdWithWritablePerms.replaceAll('"', String.raw`\"`);
-            const {stdout: containerId} = await Shell.bash(`${this.argv.containerExecutable} create -i ${dockerCmdExtras.join(" ")} -v ${buildVolumeName}:${this.ciProjectDir} -w ${this.ciProjectDir} ${helperImageName} bash -c "${escapedCmd}"`, cwd);
+            const {stdout: containerId} = await Shell.bash(`${this.argv.containerExecutable} create ${this.generateContainerCreateArgs()} -i ${dockerCmdExtras.join(" ")} -v ${buildVolumeName}:${this.ciProjectDir} -w ${this.ciProjectDir} ${helperImageName} bash -c "${escapedCmd}"`, cwd);
             this._containersToClean.push(containerId);
             await Shell.spawn([this.argv.containerExecutable, "start", containerId, "--attach"]);
             await Shell.spawn([this.argv.containerExecutable, "cp", `${containerId}:/${type}/.`, `${stateDir}/${type}/.`], cwd);
@@ -1655,7 +1659,7 @@ If you know what you're doing and would like to suppress this warning, use one o
 
     private async startService (writeStreams: WriteStreams, expanded: {[key: string]: string}, service: Service) {
         const cwd = this.argv.cwd;
-        let dockerCmd = `${this.argv.containerExecutable} create --interactive `;
+        let dockerCmd = `${this.argv.containerExecutable} create ${this.generateContainerCreateArgs()} --interactive `;
         this.refreshLongRunningSilentTimeout(writeStreams);
 
         if (this.argv.userns != null) {

@@ -1,0 +1,15 @@
+---
+test-job:
+  image: docker.io/alpine:3.21
+  services:
+    - name: docker.io/alpine:3.21
+      command: ["sh", "-c", "echo $EXTRA"]
+  script:
+    - echo "$EXTRA"
+    - echo hello > artifact.txt
+    - echo hello > cache.txt
+  artifacts:
+    paths: [artifact.txt]
+  cache:
+    key: container-create-arg
+    paths: [cache.txt]
