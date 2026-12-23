@@ -393,6 +393,8 @@ export class Argv {
         return this.map.get("maxJobNamePadding") ?? null;
     }
 
+    get containerCreateArg (): string[] { return this.getStringArray("containerCreateArg"); }
+
     get containerMacAddress (): string | null {
         return this.map.get("containerMacAddress") ?? null;
     }
