@@ -144,6 +144,7 @@ export class Job {
     private _coveragePercent: string | null = null;
     private _running = false;
     private _containerId: string | null = null;
+    private _projectFilesPrepared = false;
     private _serviceNetworkId: string | null = null;
     private _longRunningSilentTimeout: NodeJS.Timeout = -1 as any;
     private _producers: {name: string; dotenv: string | null}[] | null = null;
@@ -967,8 +968,12 @@ If you know what you're doing and would like to suppress this warning, use one o
 
         await fs.remove(`${cwd}/${stateDir}/artifacts/${safeJobName}`);
 
+        // after_script continues with the files script left behind, so only the first call copies files in.
+        const prepareProjectFiles = !this._projectFilesPrepared;
+        this._projectFilesPrepared = true;
+
         // Copy git tracked files to build folder if shell isolation enabled.
-        if (!imageName && this.argv.shellIsolation) {
+        if (prepareProjectFiles && !imageName && this.argv.shellIsolation) {
             await rsyncTrackedFiles(cwd, stateDir, path.resolve(cwd, this.argv.ignoresFile), safeJobName);
         }
 
@@ -1159,8 +1164,10 @@ If you know what you're doing and would like to suppress this warning, use one o
             this._containersToClean.push(this._containerId);
         }
 
-        await this.copyCacheIn(writeStreams, expanded);
-        await this.copyArtifactsIn(writeStreams);
+        if (prepareProjectFiles) {
+            await this.copyCacheIn(writeStreams, expanded);
+            await this.copyArtifactsIn(writeStreams);
+        }
 
         let cmd = "set -eo pipefail\n";
         cmd += "exec 0< /dev/null\n";

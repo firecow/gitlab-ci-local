@@ -1,0 +1,22 @@
+---
+build-job:
+  stage: build
+  script:
+    - echo "build" > imported.txt
+  artifacts:
+    paths: [imported.txt]
+
+test-job:
+  stage: test
+  needs: [build-job]
+  cache:
+    key: test-cache
+    paths: [cached.txt]
+  script:
+    - echo "script" > created.txt
+    - echo "script" >> imported.txt
+    - echo "script" >> cached.txt
+  after_script:
+    - echo "after_script" >> created.txt
+  artifacts:
+    paths: [created.txt, imported.txt]
