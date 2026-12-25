@@ -241,7 +241,7 @@ never-job;test;never;false;
 ### Tracked Files
 
 Untracked and ignored files will not be synced inside isolated jobs, only tracked files are synced.
-`rules:exists` only matches tracked files too, like on GitLab.
+In a git repository, `rules:exists` only matches tracked files too, like on GitLab.
 
 Remember `git add`
 
