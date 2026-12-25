@@ -1,0 +1,28 @@
+---
+exists-tracked:
+  script:
+    - echo "rules:exists matched a tracked file"
+  rules:
+    - exists:
+        - .gitlab-ci.yml
+
+exists-symlinked-dir:
+  script:
+    - echo "rules:exists matched a tracked symlink to a directory"
+  rules:
+    - exists:
+        - symlinked-dir
+
+exists-untracked:
+  script:
+    - echo "rules:exists matched an untracked file"
+  rules:
+    - exists:
+        - untracked/file.txt
+
+exists-untracked-glob:
+  script:
+    - echo "rules:exists glob matched an untracked file"
+  rules:
+    - exists:
+        - "**/*.txt"

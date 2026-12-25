@@ -2,6 +2,7 @@ import {matchRE2JS} from "./re2js-match.js";
 import {RE2JS} from "re2js";
 import chalk from "chalk-template";
 import assert from "node:assert";
+import fs from "fs-extra";
 import {globbySync} from "globby";
 import micromatch from "micromatch";
 import {JobRule, Need} from "./job.js";
@@ -178,11 +179,18 @@ function evaluateRuleExist (cwd: string, ruleExists: string[] | {paths: string[]
     // Normalize rules:exists:paths to rules:exists
     if (!Array.isArray(ruleExists)) ruleExists = ruleExists.paths;
 
+    // GitLab only looks at files in the repository, so untracked and ignored files don't count
+    // https://docs.gitlab.com/ci/yaml/#rulesexists
+    const trackedFiles = GitData.trackedFiles(cwd);
     for (const pattern of ruleExists) {
         if (pattern === "") {
             continue;
         }
-        if (globbySync(pattern, {dot: true, cwd}).length > 0) {
+        // globby looks inside a symlinked directory, but in the repository the link itself is the file
+        if (trackedFiles?.has(pattern) && fs.lstatSync(`${cwd}/${pattern}`, {throwIfNoEntry: false})?.isSymbolicLink()) {
+            return true;
+        }
+        if (globbySync(pattern, {dot: true, cwd}).some(file => trackedFiles?.has(file) ?? true)) {
             return true;
         }
     }
