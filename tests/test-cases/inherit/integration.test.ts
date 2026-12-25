@@ -1,5 +1,6 @@
 import {WriteStreamsMock} from "../../../src/write-streams.js";
 import {handler} from "../../../src/handler.js";
+import {Job} from "../../../src/job.js";
 import {initSpawnSpy} from "../../mocks/utils.mock.js";
 import {WhenStatics} from "../../mocks/when-statics.js";
 
@@ -64,8 +65,19 @@ inherit-default-true:
     name: busybox
   before_script: &ref_0
     - echo default before script
-  after_script:
+  after_script: &ref_1
     - echo default after script
+  hooks: &ref_2
+    pre_get_sources_script:
+      - echo default hook
+  id_tokens: &ref_3
+    DEFAULT_TOKEN:
+      aud: https://gitlab.com
+  interruptible: true
+  retry: 2
+  tags:
+    - saas-linux-medium-amd64-gpu-standard
+  timeout: 10 minutes
 inherit-default-false:
   inherit:
     default: false
@@ -81,7 +93,39 @@ inherit-default-before_script_and_image:
   image:
     name: busybox
   before_script: *ref_0
+inherit-default-overridden:
+  script:
+    - echo script
+  interruptible: false
+  retry: 0
+  tags:
+    - docker
+  image:
+    name: busybox
+  before_script: *ref_0
+  after_script: *ref_1
+  hooks: *ref_2
+  id_tokens: *ref_3
+  timeout: 10 minutes
 `;
 
     expect(writeStreams.stdoutLines.join("\n")).toEqual(expected.trim());
+});
+
+test.concurrent("inherit:default gpu tag enables gpus", async () => {
+    const writeStreams = new WriteStreamsMock();
+    const jobs: Job[] = [];
+    await handler({
+        file: ".gitlab-ci-inherit-default.yml",
+        cwd: "tests/test-cases/inherit",
+        list: true,
+        stateDir: ".gitlab-ci-local-inherit-default-gpu",
+    }, writeStreams, jobs);
+
+    expect(Object.fromEntries(jobs.map(job => [job.name, job.gpus]))).toEqual({
+        "inherit-default-true": "all",
+        "inherit-default-false": null,
+        "inherit-default-before_script_and_image": null,
+        "inherit-default-overridden": null,
+    });
 });
