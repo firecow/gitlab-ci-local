@@ -2,6 +2,8 @@ import {evaluateRuleIf, getRulesResult} from "../src/rules.js";
 import {GitData} from "../src/git-data.js";
 import {WriteStreamsMock} from "../src/write-streams.js";
 import {Argv} from "../src/argv.js";
+import fs from "fs-extra";
+import os from "node:os";
 
 let writeStreams;
 let gitData: GitData;
@@ -366,4 +368,12 @@ test.concurrent("https://github.com/firecow/gitlab-ci-local/issues/1999 regex li
     expect(evaluateRuleIf("$A =~ /\\\\/", {A: "C:\\builds"})).toBe(true);
     expect(evaluateRuleIf("$A =~ /\\\\/", {A: "C:/builds"})).toBe(false);
     expect(evaluateRuleIf("$A !~ /\\\\/ && $B =~ /b\\\\$/i", {A: "a", B: "B\\"})).toBe(true);
+});
+
+test.concurrent("rules:exists outside a git repository", () => {
+    const cwd = fs.mkdtempSync(`${os.tmpdir()}/gcl-rules-exists-`);
+    fs.writeFileSync(`${cwd}/Dockerfile`, "");
+    const rulesResult = getRulesResult({argv, cwd, rules: [{exists: ["Dockerfile"]}], variables: {}}, gitData);
+    fs.removeSync(cwd);
+    expect(rulesResult.when).toEqual("on_success");
 });

@@ -7,6 +7,8 @@ export type GitSchema = "git" | "http" | "https" | "ssh";
 
 export class GitData {
 
+    private static readonly trackedFilesCache = new Map<string, Set<string> | null>();
+
     public readonly user = {
         GITLAB_USER_LOGIN: "local",
         GITLAB_USER_EMAIL: "local@gitlab.com",
@@ -90,6 +92,20 @@ export class GitData {
             }
             throw e;
         }
+    }
+
+    // null outside a git repository, where tracked and untracked files can't be told apart
+    static trackedFiles (cwd: string): Set<string> | null {
+        let files = this.trackedFilesCache.get(cwd);
+        if (files === undefined) {
+            try {
+                files = new Set(Shell.syncSpawn(["git", "ls-files", "-z"], cwd).stdout.split("\0"));
+            } catch {
+                files = null;
+            }
+            this.trackedFilesCache.set(cwd, files);
+        }
+        return files;
     }
 
     private async initRemoteData (cwd: string, writeStreams: WriteStreams): Promise<void> {
