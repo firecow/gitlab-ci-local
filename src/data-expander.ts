@@ -206,6 +206,9 @@ export function imageEach (jobName: string, gitlabData: any) {
     jobData.image = imageComplex(jobData.image);
 }
 
+// https://docs.gitlab.com/ci/yaml/#default
+const DEFAULT_KEYWORDS = ["artifacts", "cache", "services", "image", "before_script", "after_script", "hooks", "id_tokens", "interruptible", "retry", "tags", "timeout"];
+
 export function inheritDefault (gitlabData: any) {
     for (const [jobName, jobData] of Object.entries<any>(gitlabData)) {
         if (jobData.inherit?.default === false) continue;
@@ -218,7 +221,7 @@ export function inheritDefault (gitlabData: any) {
 
         const keywordsToInheritFrom = (Array.isArray(jobData.inherit?.default)) ?
             jobData.inherit.default :
-            ["artifacts", "cache", "services", "image", "before_script", "after_script"];
+            DEFAULT_KEYWORDS;
 
         for (const keyword of keywordsToInheritFrom) {
             if (gitlabData.default[keyword] !== undefined) jobData[keyword] = jobData[keyword] ?? gitlabData.default[keyword];

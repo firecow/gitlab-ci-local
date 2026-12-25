@@ -5,6 +5,17 @@ default:
     - echo default before script
   after_script:
     - echo default after script
+  hooks:
+    pre_get_sources_script:
+      - echo default hook
+  id_tokens:
+    DEFAULT_TOKEN:
+      aud: https://gitlab.com
+  interruptible: true
+  retry: 2
+  tags:
+    - saas-linux-medium-amd64-gpu-standard
+  timeout: 10 minutes
 
 inherit-default-true:
   script:
@@ -23,3 +34,11 @@ inherit-default-before_script_and_image:
       - before_script
   script:
     - echo script
+
+inherit-default-overridden:
+  script:
+    - echo script
+  interruptible: false
+  retry: 0
+  tags:
+    - docker
