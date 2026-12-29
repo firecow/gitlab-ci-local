@@ -1,0 +1,50 @@
+---
+# Based on the examples in https://docs.gitlab.com/ci/jobs/job_control/#parallelize-large-jobs
+stages: [build, deploy]
+
+# @NoArtifactsToSource
+build_job:
+  stage: build
+  parallel:
+    matrix:
+      - VERSION: [1, 2]
+        MODE: [A, B]
+  script:
+    - touch "build-$VERSION-$MODE.txt"
+  artifacts:
+    paths:
+      - "build-*.txt"
+
+deploy_job:
+  stage: deploy
+  needs: []
+  parallel:
+    matrix:
+      - VERSION: [3, 4]
+        MODE: [C, D]
+  script:
+    - echo "deploy $VERSION $MODE"
+
+"deploy_job: [3, D]":
+  stage: deploy
+  needs:
+    - "build_job: [1, A]"
+  script:
+    - echo "redefined" build-*.txt
+
+fetch:
+  stage: deploy
+  dependencies:
+    - "build_job: [2, B]"
+  script:
+    - echo "fetched" build-*.txt
+
+fetch-with-needs:
+  stage: deploy
+  needs:
+    - job: build_job
+      artifacts: false
+  dependencies:
+    - "build_job: [1, B]"
+  script:
+    - echo "fetched" build-*.txt

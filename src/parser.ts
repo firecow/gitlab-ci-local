@@ -190,7 +190,7 @@ export class Parser {
             for (const parallelMatrixVariables of parallelMatrixVariablesList) {
                 let matrixJobName = jobName;
                 if (parallelMatrixVariables) {
-                    matrixJobName = `${jobName}: [${Object.values(parallelMatrixVariables ?? []).join(",")}]`;
+                    matrixJobName = `${jobName}: [${Object.values(parallelMatrixVariables ?? []).join(", ")}]`;
                 } else if (parallel.isPlainParallel(jobData)) {
                     matrixJobName = `${jobName}: [${nodeIndex}/${parallelMatrixVariablesList.length}]`;
                 }
@@ -207,12 +207,16 @@ export class Parser {
                     permutationJobData = {...jobData, needs: resolvedNeeds};
                 }
 
+                // Like in GitLab, a job can redefine one permutation of a matrix by using its name
+                const sameNameIndex = this.jobs.findIndex(j => j.name === matrixJobName);
+                const redefinesMatrixJob = sameNameIndex !== -1 && !parallelMatrixVariables;
+
                 const job = new Job({
                     argv,
                     writeStreams,
                     data: permutationJobData,
                     name: matrixJobName,
-                    baseName: jobName,
+                    baseName: redefinesMatrixJob ? this.jobs[sameNameIndex].baseName : jobName,
                     globalVariables: gitlabData.variables,
                     pipelineIid: pipelineIid,
                     predefinedVariables: {...predefinedVariables}, // NOTE: pass by value because predefinedVariables is mutated in the constructor
@@ -225,7 +229,11 @@ export class Parser {
                 });
                 const foundStage = this.stages.includes(job.stage);
                 assert.ok(foundStage, chalk`{yellow stage:${job.stage}} not found for {blueBright ${job.name}}`);
-                this.jobs.push(job);
+                if (sameNameIndex === -1) {
+                    this.jobs.push(job);
+                } else {
+                    this.jobs[sameNameIndex] = job;
+                }
                 nodeIndex++;
             }
         });

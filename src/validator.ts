@@ -65,7 +65,7 @@ For further troubleshooting, consider either of the following:
                     warnings.push(`${job.name}.needs[${i}] ignored, project key not supported`);
                     continue;
                 }
-                const needJob = jobs.find(j => j.baseName === need.job);
+                const needJob = jobs.find(j => j.name === need.job || j.baseName === need.job);
                 if (need.optional && !needJob) continue;
                 assert.ok(needJob != null, chalk`needs: [{blueBright ${need.job}}] for {blueBright ${job.baseName}} could not be found`);
                 const needJobStageIndex = stages.indexOf(needJob.stage);
@@ -81,11 +81,11 @@ For further troubleshooting, consider either of the following:
         for (const job of jobs) {
             if (job.dependencies === null || job.dependencies.length === 0) continue;
 
-            const undefDeps = job.dependencies.filter((j) => !jobs.some(n => n.baseName === j));
+            const undefDeps = job.dependencies.filter((j) => !jobs.some(n => n.name === j || n.baseName === j));
             assert.ok(undefDeps.length !== job.dependencies.length, chalk`dependencies: [{blueBright ${undefDeps.join(",")}}] for {blueBright ${job.name}} cannot be found`);
 
             for (const dep of job.dependencies) {
-                const depJob = jobs.find(j => j.baseName === dep);
+                const depJob = jobs.find(j => j.name === dep || j.baseName === dep);
                 assert.ok(depJob != null, chalk`dependencies: [{blueBright ${dep}}] for {blueBright ${job.baseName}} could not be found`);
                 const depJobStageIndex = stages.indexOf(depJob.stage);
                 const jobStageIndex = stages.indexOf(job.stage);
@@ -103,7 +103,7 @@ For further troubleshooting, consider either of the following:
 
 
             const everyIncluded = dependencies.every((dep: string) => {
-                return needs.some(n => n.job === dep);
+                return needs.some(n => n.job === dep || jobs.some(j => j.name === dep && j.baseName === n.job));
             });
             const assertMsg = `${job.formattedJobName} needs: '${needs.map(n => n.job).join(",")}' doesn't fully contain dependencies: '${dependencies.join(",")}'`;
             assert.ok(everyIncluded, assertMsg);
